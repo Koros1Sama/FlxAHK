@@ -31,7 +31,7 @@ if (Key = "0")
         yPos := 30 + (A_Index - 1) * 40
         Gui, Add, Text, x10 y%yPos% w80, % ButtonLabels[A_Index] ":"
         Gui, Add, DropDownList, x90 y%yPos% vAction%A_Index% w100, نسخ|نقل|إنشاء اختصار
-        GuiControl, ChooseString, Action%A_Index%, % Action%A_Index%
+        GuiControl, ChooseString, Action%A_Index%, % ActionToArabic(Action%A_Index%)
         Gui, Add, Button, x200 y%yPos% gBrowse%A_Index%, تصفح
         Gui, Add, Edit, x280 y%yPos% vPath%A_Index% w250, % Path%A_Index%
     }
@@ -55,22 +55,31 @@ else if (Key >= "1" && Key <= "9")
 else
     ExitApp
 
+#Include %A_ScriptDir%\FlxUtils.ahk
+
 ; Only process if we have a valid number (1-12)
 if (Num >= 1 && Num <= 12)
 {
     ChosenOperation := Action%Num%
     TargetPath := Path%Num%
     
-    ; Copy selected items to clipboard
+    ; حفظ الحافظة مؤقتاً ثم استعادتها فوراً بعد قراءة المسارات المحددة (مع تحرير Shift/Alt/Win)
+    ClipSaved := ClipboardAll
     Clipboard := ""
+    Flx_ReleaseModifiers()
+    Sleep, 20
     Send {Ctrl down}
-    Sleep 100
+    Sleep 80
     Send {c down}
-    Sleep 100
+    Sleep 80
     Send {c up}
     Send {Ctrl up}
     ClipWait, 2
-    if (ErrorLevel)
+    copyErr := ErrorLevel
+    rawClip := Clipboard
+    Clipboard := ClipSaved
+    ClipSaved := ""
+    if (copyErr)
         ExitApp
 
     ; Global variables
@@ -79,17 +88,17 @@ if (Num >= 1 && Num <= 12)
     global CancelCopy := 0
     global TotalBytes := 0
     global ProcessedBytes := 0
+    global isDir := false
 
-    ItemsToCopy := StrSplit(Clipboard, "`n", "`r")
+    ItemsToCopy := StrSplit(rawClip, "`n", "`r")
 
     ; Calculate total size for progress bar
     Loop, % ItemsToCopy.Length()
     {
-        Item := Trim(ItemsToCopy[A_Index])
+        Item := CleanItem(ItemsToCopy[A_Index])
         IfExist, %Item%
         {
-            SplitPath, Item,,, ItemExt
-            if (ItemExt != "") {
+            if (!InStr(FileExist(Item), "D")) {
                 FileGetSize, FileSize, %Item%
                 TotalBytes += FileSize
             }
@@ -109,11 +118,12 @@ if (Num >= 1 && Num <= 12)
     ; Process items
     Loop, % ItemsToCopy.Length()
     {
-        ItemToCopy := Trim(ItemsToCopy[A_Index])
+        ItemToCopy := CleanItem(ItemsToCopy[A_Index])
         
         IfExist, %ItemToCopy%
         {
             SplitPath, ItemToCopy, ItemName,, ItemExt, ItemNameNoExt
+            isDir := InStr(FileExist(ItemToCopy), "D") ? true : false
             
             ; Handle both files and folders
             TargetItem := TargetPath . "\" . ItemName
@@ -131,7 +141,7 @@ if (Num >= 1 && Num <= 12)
                         Gosub, SkipAction
                 }
                 else {
-                    ShowDuplicateDialog(ItemName, (ItemExt != "" ? "ملف" : "مجلد"))
+                    ShowDuplicateDialog(ItemName, (isDir ? "مجلد" : "ملف"))
                 }
             }
             else
@@ -169,7 +179,7 @@ SaveSettings:
 Gui, Settings:Submit
 Loop, 12  ; Increased to 12
 {
-    IniWrite, % Action%A_Index%, %A_ScriptDir%\FileOperations.ini, Settings, Action%A_Index%
+    IniWrite, % ActionToEnglish(Action%A_Index%), %A_ScriptDir%\FileOperations.ini, Settings, Action%A_Index%
     IniWrite, % Path%A_Index%, %A_ScriptDir%\FileOperations.ini, Settings, Path%A_Index%
 }
 Gui, Settings:Destroy
@@ -180,13 +190,15 @@ Gui, Settings:Destroy
 ExitApp
 
 SkipAction:
-if (ItemExt != "") {
+if (!isDir) {
     FileGetSize, FileSize, %ItemToCopy%
     ProcessedBytes += FileSize
 } else {
     Loop, Files, %ItemToCopy%\*.*, R
+    {
         FileGetSize, FileSize, %A_LoopFileFullPath%
         ProcessedBytes += FileSize
+    }
 }
 Progress, %ProcessedBytes%
 Sleep, 10
@@ -209,7 +221,7 @@ Gui, Duplicate:Submit
 if (ApplyToAll)
     ChosenAction := "Replace"
 Gui, Duplicate:Destroy
-if (ItemExt != "") {
+if (!isDir) {
     FileDelete, %TargetItem%
     ProcessItem(ItemToCopy, TargetItem)
 } else {
@@ -226,7 +238,7 @@ if (ApplyToAll)
 Gui, Duplicate:Destroy
 Loop
 {
-    if (ItemExt != "") {
+    if (!isDir && ItemExt != "") {
         NewName := ItemNameNoExt . " (" . A_Index . ")"
         NewTarget := TargetPath . "\" . NewName . "." . ItemExt
     } else {
@@ -241,37 +253,57 @@ ProcessItem(ItemToCopy, NewTarget)
 return
 
 ProcessItem(Source, Dest) {
-    global ChosenOperation, ProcessedBytes, ItemExt
+    global ChosenOperation, ProcessedBytes
+    srcIsDir := InStr(FileExist(Source), "D")
     if (ChosenOperation = "Copy" || ChosenOperation = "نسخ") {
-        if (ItemExt != "")
+        if (!srcIsDir)
             CopyFileWithProgress(Source, Dest)
         else
             CopyFolderWithProgress(Source, Dest)
     }
     else if (ChosenOperation = "Move" || ChosenOperation = "نقل") {
-        if (ItemExt != "") {
-            FileMove, %Source%, %Dest%, 1
+        if (!srcIsDir) {
             FileGetSize, FileSize, %Source%
+            FileMove, %Source%, %Dest%, 1
             ProcessedBytes += FileSize
         }
         else {
             FileMoveDir, %Source%, %Dest%, 1
             Loop, Files, %Dest%\*.*, R
+            {
                 FileGetSize, FileSize, %A_LoopFileFullPath%
                 ProcessedBytes += FileSize
+            }
         }
         Progress, %ProcessedBytes%
         Sleep, 10
     }
     else if (ChosenOperation = "Create Shortcut" || ChosenOperation = "إنشاء اختصار") {
-        if (ItemExt != "")
-            FileCreateShortcut, %Source%, %Dest%.lnk
-        else
-            FileCreateShortcut, %Source%, %Dest%.lnk
+        FileCreateShortcut, %Source%, %Dest%.lnk
         ProcessedBytes += 100
         Progress, %ProcessedBytes%
         Sleep, 10
     }
+}
+
+ActionToArabic(act) {
+    if (act = "Copy" || act = "نسخ")
+        return "نسخ"
+    if (act = "Move" || act = "نقل")
+        return "نقل"
+    if (act = "Create Shortcut" || act = "إنشاء اختصار")
+        return "إنشاء اختصار"
+    return "نسخ"
+}
+
+ActionToEnglish(act) {
+    if (act = "نسخ" || act = "Copy")
+        return "Copy"
+    if (act = "نقل" || act = "Move")
+        return "Move"
+    if (act = "إنشاء اختصار" || act = "Create Shortcut")
+        return "Create Shortcut"
+    return "Copy"
 }
 
 CopyFileWithProgress(Source, Dest) {
@@ -319,4 +351,10 @@ ShowDuplicateDialog(ItemName, ItemType) {
     Gui, Add, Checkbox, x10 y90 w290 h20 vApplyToAll, تطبيق هذا الخيار على جميع العناصر المتكررة
     Gui, Show, w320 h120
     WinWaitClose, العنصر موجود بالفعل
+}
+
+CleanItem(s) {
+    ; Explorer يغلّف المسارات التي تحتوي مسافات بعلامات اقتباس مزدوجة — نزيلها
+    s := Trim(s, " `t`r`n")
+    return RegExReplace(s, "^""(.*)""$", "$1")
 }

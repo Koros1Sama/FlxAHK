@@ -49,6 +49,7 @@ class IniDocument:
 
     def __init__(self):
         self._sections = {}  # dict محفوظ الترتيب: section -> OrderedDict(key -> value)
+        self._load_failed = False  # True إذا تعذّرت قراءة الملف الأصلي (نمنع الكتابة فوقه)
 
     # ---------- تحميل وحفظ ----------
 
@@ -60,11 +61,17 @@ class IniDocument:
         if not os.path.exists(path):
             return doc
         try:
-            with open(path, encoding=INI_ENCODING) as f:
-                raw = f.read()
-        except (OSError, UnicodeError):
-            # ملف مقفل أو تالف — نبدأ بمستند فارغ (الأصل يبقى على القرص
-            # ولا يُستبدل إلا بعد نسخة احتياطية عند أول حفظ)
+            with open(path, "rb") as f:
+                data = f.read()
+        except OSError:
+            # ملف مقفل أو غير قابل للقراءة — نمنع الكتابة فوقه لاحقًا
+            doc._load_failed = True
+            return doc
+
+        raw = cls._decode(data)
+        if raw is None:
+            # لم يُفكّ بأي ترميز معروف — نمنع الكتابة فوقه بدل اعتباره فارغًا
+            doc._load_failed = True
             return doc
         current = ""
         for line in raw.splitlines():
@@ -85,7 +92,28 @@ class IniDocument:
                 doc._sections[current].setdefault(line, "")
         return doc
 
+    @staticmethod
+    def _decode(data):
+        """يفك ترميز ملف INI مع دعم الترميزات القديمة (ANSI...) بدل اعتبار الملف فارغًا."""
+        if data[:2] in (b"\xff\xfe", b"\xfe\xff"):
+            candidates = ("utf-16",)
+        elif data[:3] == b"\xef\xbb\xbf":
+            candidates = ("utf-8-sig",)
+        else:
+            candidates = ("utf-8", "cp1256", "cp1252", "latin-1")
+        for enc in candidates:
+            try:
+                return data.decode(enc)
+            except (UnicodeError, LookupError):
+                continue
+        return None
+
     def save(self, path):
+        # حماية: إن تعذّرت قراءة الملف الأصلي فلا نكتب فوقه أبدًا (تفادي فقدان الإعدادات)
+        if getattr(self, "_load_failed", False):
+            raise OSError(
+                "تعذّر قراءة ملف الإعدادات الأصلي — أُلغي الحفظ لحماية بياناتك."
+            )
         lines = []
         for section, keys in self._sections.items():
             lines.append(f"[{section}]")
@@ -150,13 +178,13 @@ class IniDocument:
 def normalize_stored_key(key):
     """توحيد اسم المفتاح قبل تخزينه في INI (كما يفعل محمل Flx.ahk)."""
     key = key.strip().strip('"')
-    key = key.replace(";", "VKBA")
+    key = key.replace(";", "VKBA").replace("=", "VKBB")
     return key
 
 
 def display_key(key):
-    """عرض المفتاح للمستخدم: VKBA تصبح ;"""
-    return key.replace("VKBA", ";")
+    """عرض المفتاح للمستخدم: VKBA تصبح ; و VKBB تصبح ="""
+    return key.replace("VKBA", ";").replace("VKBB", "=")
 
 
 def split_fullkey(fullkey):
@@ -181,11 +209,80 @@ def strip_modifiers(key):
     return re.sub(r"[+^!#]", "", key)
 
 
+SCRIPT_OPTIONS_SECTION = "ScriptOptions"
+
+
+def parse_script_options(raw):
+    """يفك قيمة [ScriptOptions] إلى {'admin': bool, 'dir': str}."""
+    opts = {"admin": False, "dir": ""}
+    if not raw:
+        return opts
+    for part in raw.split("|"):
+        part = part.strip()
+        if part == "admin=1":
+            opts["admin"] = True
+        elif part.startswith("dir="):
+            opts["dir"] = part[4:].strip()
+    return opts
+
+
+def build_script_options(admin=False, workdir=""):
+    """يبني قيمة [ScriptOptions] من الأعلام (نفس الصيغة التي يقرأها Flx.ahk)."""
+    parts = []
+    if admin:
+        parts.append("admin=1")
+    if workdir and workdir.strip():
+        parts.append("dir=" + workdir.strip())
+    return "|".join(parts)
+
+
 HOTKEY_TYPES = {
     "simple": ("CustomHotkeys", "بسيط (Flx)"),
     "advanced": ("AdvancedScripts", "متقدم (Flx)"),
     "noflx": ("NoFlx", "بسيط (NoFlx)"),
 }
+
+SECTION_TO_KIND = {sec: kind for kind, (sec, _label) in HOTKEY_TYPES.items()}
+
+
+def namespace_kinds(kind):
+    """إرجاع أنواع الاختصارات التي تشترك في نفس نطاق التفعيل (Flx مقابل بدون Flx)."""
+    if kind == "noflx":
+        return ("noflx",)
+    if kind in ("simple", "advanced"):
+        return ("simple", "advanced")
+    return tuple(HOTKEY_TYPES.keys())
+
+
+def same_namespace(kind_a, kind_b):
+    """هل يتشارك نوعا الاختصار نفس نطاق التشغيل؟"""
+    return (kind_a == "noflx") == (kind_b == "noflx")
+
+
+def split_ahk_action(raw_action):
+    """يفصل مسار ملف .ahk عن معاملات التشغيل الاختيارية بعده."""
+    text = (raw_action or "").strip()
+    if not text or re.match(r"^(?:run|send(?:input|play|event)?)(?=[\s,])", text, re.IGNORECASE):
+        return None, ""
+    if text.startswith('"'):
+        end_quote = text.find('"', 1)
+        if end_quote != -1:
+            candidate = text[1:end_quote].strip()
+            if candidate.lower().endswith(".ahk"):
+                return candidate.replace("/", "\\"), text[end_quote + 1 :].strip()
+    match = re.match(r"^(.+?\.ahk)(?=\s|$)(.*)$", text, re.IGNORECASE)
+    if match:
+        return (
+            match.group(1).strip().strip('"').replace("/", "\\"),
+            match.group(2).strip(),
+        )
+    return None, ""
+
+
+def _extract_ahk_script_target(raw_action):
+    """يستخرج مسار ملف .ahk فقط مع تجاهل أي معاملات تمرير بعده."""
+    target, _args = split_ahk_action(raw_action)
+    return target
 
 
 class HotkeyEntry:
@@ -205,15 +302,21 @@ class HotkeyEntry:
     def is_script_action(self):
         if self.kind == "advanced":
             return True
-        return self.action.lower().endswith(".ahk")
+        return _extract_ahk_script_target(self.action) is not None
 
     def resolved_script_path(self, base_dir):
         if not self.is_script_action:
             return None
-        action = self.action.replace("/", "\\")
+        action = _extract_ahk_script_target(self.action) or self.action.strip().replace("/", "\\")
         if action.startswith("\\") or (len(action) > 1 and action[1] == ":"):
             return action
-        return os.path.join(base_dir, action)
+        direct = os.path.join(base_dir, action)
+        if os.path.exists(direct) or "\\" in action:
+            return direct
+        in_scripts = os.path.join(base_dir, "Scripts", action)
+        if os.path.exists(in_scripts):
+            return in_scripts
+        return in_scripts if self.kind == "noflx" else direct
 
 
 class FlxConfig:
@@ -226,6 +329,7 @@ class FlxConfig:
         "ProcessNames",
         "CheckInterval",
         "IsSecureMode",
+        "ShowActivityNotifications",
     )
 
     def __init__(self, ini_path):
@@ -254,6 +358,7 @@ class FlxConfig:
             "ProcessNames": "telegram.exe",
             "CheckInterval": "1000",
             "IsSecureMode": "0",
+            "ShowActivityNotifications": "0",
         }
         out = {}
         for key, default in defaults.items():
@@ -272,14 +377,16 @@ class FlxConfig:
             for fullkey, value in self.doc.get_section(section).items():
                 yield HotkeyEntry(kind, fullkey, value)
 
-    def find_conflict(self, fullkey, exclude_kind=None, exclude_fullkey=None):
-        """البحث عن نفس الاختصار في كل الأقسام (غير حساس لحالة الحروف)."""
+    def find_conflict(self, fullkey, exclude_kind=None, exclude_fullkey=None, target_kind=None):
+        """البحث عن نفس الاختصار داخل نفس النطاق (Flx مقابل NoFlx) دون حساسية لحالة الحروف."""
         wanted = fullkey.lower()
+        allowed_kinds = set(namespace_kinds(target_kind)) if target_kind else None
         for entry in self.iter_hotkeys():
+            if allowed_kinds is not None and entry.kind not in allowed_kinds:
+                continue
             if (
-                exclude_kind
-                and exclude_fullkey
-                and entry.kind == exclude_kind
+                exclude_fullkey
+                and (exclude_kind is None or same_namespace(exclude_kind, entry.kind))
                 and entry.fullkey.lower() == exclude_fullkey.lower()
             ):
                 continue
@@ -287,29 +394,68 @@ class FlxConfig:
                 return entry
         return None
 
+    def has_script_for_fullkey(self, fullkey):
+        """التحقق هل ما زال هناك اختصار سكربت مرتبط بنفس المفتاح في أي نطاق."""
+        wanted = fullkey.lower()
+        return any(
+            entry.fullkey.lower() == wanted and entry.is_script_action
+            for entry in self.iter_hotkeys()
+        )
+
     def upsert_hotkey(self, kind, fullkey, action):
         section = HOTKEY_TYPES[kind][0]
-        # إزالة أي نسخة قديمة من نفس المفتاح في أي قسم
-        self.remove_hotkey_everywhere(fullkey)
+        # استبدال أي نسخة سابقة ضمن نفس النطاق فقط (Flx لا يحذف NoFlx والعكس)
+        for k in namespace_kinds(kind):
+            self.doc.delete_value(HOTKEY_TYPES[k][0], fullkey)
         self.doc.set_value(section, fullkey, action)
+
+    def remove_hotkey(self, kind, fullkey):
+        """حذف الاختصار من نطاقه فقط دون المساس باختصار نفس المفتاح في النطاق الآخر."""
+        removed = False
+        for k in namespace_kinds(kind):
+            if self.doc.delete_value(HOTKEY_TYPES[k][0], fullkey):
+                removed = True
+        if not self.has_script_for_fullkey(fullkey):
+            self.doc.delete_value(SCRIPT_OPTIONS_SECTION, fullkey)
+        return removed
 
     def remove_hotkey_everywhere(self, fullkey):
         removed = False
         for _kind, (section, _label) in HOTKEY_TYPES.items():
             if self.doc.delete_value(section, fullkey):
                 removed = True
+        # حذف خيارات السكربت المرتبطة بالمفتاح المحذوف
+        self.doc.delete_value(SCRIPT_OPTIONS_SECTION, fullkey)
         return removed
+
+    # ---------- خيارات السكربت (تشغيل كمسؤول / مجلد العمل) ----------
+
+    def get_script_options(self, fullkey):
+        return parse_script_options(
+            self.doc.get_value(SCRIPT_OPTIONS_SECTION, fullkey, "")
+        )
+
+    def set_script_options(self, fullkey, admin=False, workdir=""):
+        raw = build_script_options(admin, workdir)
+        if raw:
+            self.doc.set_value(SCRIPT_OPTIONS_SECTION, fullkey, raw)
+        else:
+            self.doc.delete_value(SCRIPT_OPTIONS_SECTION, fullkey)
 
     # ---------- السكربتات ----------
 
     def used_scripts(self):
         used = set()
-        adv = self.doc.get_section("AdvancedScripts")
-        for value in adv.values():
-            used.add(value.replace("/", "\\"))
-        for value in self.doc.get_section("NoFlx").values():
-            if value.lower().endswith(".ahk"):
-                used.add(value.replace("/", "\\"))
+        for sec in ("AdvancedScripts", "NoFlx", "CustomHotkeys"):
+            for value in self.doc.get_section(sec).values():
+                target = _extract_ahk_script_target(value)
+                if not target and sec == "AdvancedScripts":
+                    target = value.strip().replace("/", "\\")
+                if not target:
+                    continue
+                if "\\" not in target and ":" not in target:
+                    target = "Scripts\\" + target
+                used.add(target)
         return used
 
     # ---------- حزم المشاركة ----------
@@ -330,8 +476,12 @@ class FlxConfig:
         src = IniDocument.load(path)
         count = 0
         for sec in self.PACK_SECTIONS[1:]:
+            kind = SECTION_TO_KIND.get(sec)
             for k, v in src.get_section(sec).items():
-                self.remove_hotkey_everywhere(k)
+                if kind:
+                    self.remove_hotkey(kind, k)
+                else:
+                    self.remove_hotkey_everywhere(k)
                 self.doc.set_value(sec, k, v)
                 count += 1
         if count:

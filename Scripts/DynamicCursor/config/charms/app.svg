@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>App Notification</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#F59E0B"/>
+      <stop offset="100%" stop-color="#B45309"/>
+    </linearGradient>
+    <linearGradient id="gloss" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.0"/>
+    </linearGradient>
+  </defs>
+  <circle cx="32" cy="32" r="30" fill="url(#bg)"/>
+  <ellipse cx="32" cy="17" rx="20" ry="11" fill="url(#gloss)"/>
+  <path d="M32 15c-6.6 0-12 5.4-12 12v8l-3.5 4.2c-.6.7-.1 1.8.8 1.8h29.4c.9 0 1.4-1.1.8-1.8L44 35v-8c0-6.6-5.4-12-12-12z" fill="#FFFFFF"/>
+  <circle cx="32" cy="45.5" r="3.8" fill="#FEF3C7"/>
+  <circle cx="32" cy="32" r="29.5" fill="none" stroke="#FDE68A" stroke-width="2.2" stroke-opacity="0.85"/>
+</svg>

@@ -2,7 +2,8 @@
 ; Translate.ahk — ترجمة فورية للنص المحدد (Flx + Ctrl+T)
 ; بدون متصفح: نافذة منبثقة تعرض الترجمة. النقرة = نسخ · Esc = إغلاق.
 ; ثنائي الاتجاه تلقائيًا (نص عربي → إنجليزي، وإلا → عربي).
-; الأساسي MyMemory، والاحتياطي نقطة جوجل العامة (gtx).
+; يستخدم نقطة clients5.google ثم MyMemory ثم نقطة جوجل العامة (gtx) كاحتياطي.
+#Include %A_ScriptDir%\FlxUtils.ahk
 
 text := GrabSelection()
 if (Trim(text) = "") {
@@ -41,16 +42,7 @@ return
 }
 
 GrabSelection() {
-    saved := ClipboardAll
-    Clipboard := ""
-    Send, ^c
-    ClipWait, 0.35
-    sel := Clipboard
-    Clipboard := saved
-    ClipWait, 0.05, 1
-    if (Trim(sel) != "")
-        return sel
-    return Clipboard
+    return Flx_GrabSelection(0.35, true)
 }
 
 HasArabic(s) {
@@ -89,7 +81,7 @@ TranslateClients5(text, target) {
     resp := HttpGet(url)
     if (resp = "")
         return ""
-    if RegExMatch(resp, "\[""((?:[^""\]|\.)*)""", m)
+    if RegExMatch(resp, "\[""((?:[^""\\]|\\.)*)""", m)
         return JsonUnescape(m1)
     return ""
 }
@@ -138,7 +130,7 @@ JsonUnescape(s) {
         out .= SubStr(s, i, 1)
         i += 1
     }
-    "bs" := Chr(92), "q" := Chr(34)
+    bs := Chr(92), q := Chr(34)
     out := StrReplace(out, bs . q, q)
     out := StrReplace(out, bs . "/", "/")
     out := StrReplace(out, bs . "n", "`n")

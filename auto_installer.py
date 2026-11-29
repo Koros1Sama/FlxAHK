@@ -16,7 +16,7 @@ from PIL import Image
 
 # Ensure access to generate_all_theme_assets
 script_dir = os.path.dirname(os.path.abspath(__file__))
-flx_dir = r"C:\Users\KorosSama\Documents\GitHub\FlxAHK"
+flx_dir = r"D:\Projects\Desktop\FlxAHK"
 if script_dir not in sys.path:
     sys.path.insert(0, script_dir)
 if flx_dir not in sys.path:
@@ -35,8 +35,8 @@ INSTALLED_ARCHIVE_DIR = os.path.join(AUTO_INSTALL_DIR, "Installed")
 CURSORS_TARGET_DIR = r"D:\Mouse Cursors\Cursors"
 LOG_FILE = os.path.join(AUTO_INSTALL_DIR, "install_log.txt")
 
-FLX_THEMES_DIR = r"C:\Users\KorosSama\Documents\GitHub\FlxAHK\Scripts\DynamicCursor\themes"
-FLX_PREVIEWS_DIR = r"C:\Users\KorosSama\Documents\GitHub\FlxAHK\Scripts\cursor_previews"
+FLX_THEMES_DIR = r"D:\Projects\Desktop\FlxAHK\Scripts\DynamicCursor\themes"
+FLX_PREVIEWS_DIR = r"D:\Projects\Desktop\FlxAHK\Scripts\cursor_previews"
 WINRAR_EXE = r"C:\Program Files\WinRAR\WinRAR.exe"
 
 # 14 roles in exact order expected by DynamicCursor
@@ -315,7 +315,7 @@ def install_theme_from_folder(folder_path, theme_name=None, category="Anime"):
         prev_name = "default.png"
         
     # 5. Register in CursorSwitcher.ini under [InstalledThemes]
-    flx_ini = r"C:\Users\KorosSama\Documents\GitHub\FlxAHK\Scripts\CursorSwitcher.ini"
+    flx_ini = r"D:\Projects\Desktop\FlxAHK\Scripts\CursorSwitcher.ini"
     disp_name = clean_theme_id.replace('_', ' ').replace('-', ' ').title()
     
     if os.path.exists(flx_ini):

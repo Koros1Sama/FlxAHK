@@ -1,4 +1,5 @@
 import sys
+import os
 import re
 from io import BytesIO
 import segno
@@ -12,7 +13,7 @@ from PySide6.QtWidgets import (
     QMessageBox,
     QLabel,
 )
-from PySide6.QtGui import QPixmap, QImage, QKeyEvent, QAction, QScreen
+from PySide6.QtGui import QPixmap, QImage, QKeyEvent, QAction
 from PySide6.QtCore import Qt, QUrl, QSettings, QDir, QFileInfo, QEvent
 from PySide6.QtGui import QDesktopServices
 from PIL import Image, ImageDraw, ImageFont
@@ -52,7 +53,7 @@ def prepare_data(text):
             'nl', 'se', 'no', 'dk', 'fi', 'ca', 'au', 'nz', 'jp', 'cn', 'kr', 'br', 'mx', 'app', 'blog',
             'dev', 'me', 'tv', 'cc', 'info', 'biz', 'us', 'eu', 'ru'
         }
-        normalized_text = text.lower().lstrip('www.')
+        normalized_text = text.lower().removeprefix('www.')
         parts = normalized_text.rsplit('.', 1)
         if len(parts) == 2 and parts[1] in common_tlds:
             return f'http://{text}', text, "Link"
@@ -203,14 +204,17 @@ class QRWindow(QMainWindow):
         screen = QApplication.primaryScreen().availableGeometry()
         modules = 21 + 4 * (version - 1) if isinstance(version, int) else 21  # Fallback for Micro
         target_size = (modules + 8) * 10  # Include border (4*2)
-        max_size = min(screen.width() * 0.8, screen.height() * 0.8)
-        display_size = min(target_size, max_size)
-        
+        max_size = int(min(screen.width() * 0.8, screen.height() * 0.8))
+        display_size = int(min(target_size, max_size))
+
         qr_label.setPixmap(pixmap.scaled(display_size, display_size, Qt.KeepAspectRatio, Qt.SmoothTransformation))
-        
+
         # Adjust window size
         self.resize(display_size + 20, display_size + 100)
-        self.move((screen.width() - self.width()) // 2, (screen.height() - self.height()) // 2)
+        self.move(
+            screen.x() + (screen.width() - self.width()) // 2,
+            screen.y() + (screen.height() - self.height()) // 2,
+        )
     
     def keyPressEvent(self, event: QKeyEvent):
         if event.key() == Qt.Key_Escape:
@@ -228,13 +232,32 @@ class QRWindow(QMainWindow):
         super().changeEvent(event)
 
 
+def read_input_text(app):
+    """يقرأ نص الإدخال من ملف يمرّره qr.ahk (--file) وإلا من الحافظة."""
+    args = sys.argv[1:]
+    if "--file" in args:
+        idx = args.index("--file")
+        if idx + 1 < len(args):
+            fpath = args[idx + 1]
+            try:
+                with open(fpath, encoding="utf-8-sig") as fh:
+                    return fh.read()
+            except OSError:
+                pass
+            finally:
+                try:
+                    os.remove(fpath)
+                except OSError:
+                    pass
+    return app.clipboard().text() or ''
+
+
 if __name__ == "__main__":
     app = QApplication(sys.argv)
-    
-    clipboard_text = app.clipboard().text() or ''
-    clipboard_text = clipboard_text.strip()
-    
-    data, display_text, content_type = prepare_data(clipboard_text)
+
+    input_text = read_input_text(app).strip()
+
+    data, display_text, content_type = prepare_data(input_text)
     
     if not data:
         sys.exit(1)

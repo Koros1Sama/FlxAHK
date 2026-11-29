@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>VIP Badge</title>
+  <circle cx="32" cy="32" r="29" fill="#141824" stroke="currentColor" stroke-width="4.2"/>
+  <polygon points="32,11 38.2,23.6 52,25.6 42,35.4 44.4,49.2 32,42.7 19.6,49.2 22,35.4 12,25.6 25.8,23.6" fill="currentColor" stroke="#FFFFFF" stroke-width="1.6" stroke-linejoin="round"/>
+  <polygon points="32,18 35.8,25.8 44,27.0 38,32.8 39.4,41.0 32,37.0 24.6,41.0 26,32.8 20,27.0 28.2,25.8" fill="#FFFFFF" fill-opacity="0.34"/>
+</svg>

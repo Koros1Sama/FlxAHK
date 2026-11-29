@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>OpenAI Codex</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1E293B"/>
+      <stop offset="100%" stop-color="#090D16"/>
+    </linearGradient>
+    <linearGradient id="gloss" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.0"/>
+    </linearGradient>
+  </defs>
+  <circle cx="32" cy="32" r="30" fill="url(#bg)"/>
+  <ellipse cx="32" cy="17" rx="20" ry="11" fill="url(#gloss)"/>
+  <polygon points="32,13 48.5,22.5 48.5,41.5 32,51 15.5,41.5 15.5,22.5" fill="none" stroke="#34D399" stroke-width="2.6" stroke-linejoin="round"/>
+  <polygon points="32,20 42.4,26 42.4,38 32,44 21.6,38 21.6,26" fill="#10B981" fill-opacity="0.22" stroke="#A7F3D0" stroke-width="1.6" stroke-linejoin="round"/>
+  <path d="M26 28.5 L31 32 L26 35.5" fill="none" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <line x1="33" y1="35.5" x2="39" y2="35.5" stroke="#6EE7B7" stroke-width="2.8" stroke-linecap="round"/>
+  <circle cx="32" cy="32" r="29.5" fill="none" stroke="#6EE7B7" stroke-width="2.2" stroke-opacity="0.85"/>
+</svg>

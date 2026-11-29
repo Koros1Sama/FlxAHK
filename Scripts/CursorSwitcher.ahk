@@ -3,6 +3,52 @@
 SendMode Input
 SetWorkingDir %A_ScriptDir%
 
+; المسار الفائق السرعة عبر CursorStudio.exe (قبل قراءة ملفات INI أو الواجهات القديمة)
+fastStudio := A_ScriptDir "\CursorStudio.exe"
+fastArg := (A_Args.Length() >= 1) ? A_Args[1] : ""
+if (FileExist(fastStudio)) {
+    if (fastArg = "" || fastArg = "X" || fastArg = "x" || fastArg = "/toggle" || fastArg = "toggle") {
+        Run, "%fastStudio%" --toggle, %A_ScriptDir%, Hide
+        ExitApp
+    } else if (fastArg = "/charm" || fastArg = "charm" || fastArg = "/spawn-charm") {
+        Run, "%fastStudio%" --charm, %A_ScriptDir%, Hide
+        ExitApp
+    } else if (fastArg = "/clear-charms" || fastArg = "clear-charms") {
+        Run, "%fastStudio%" --clear-charms, %A_ScriptDir%, Hide
+        ExitApp
+    } else if (fastArg = "/cycle" || fastArg = "cycle" || fastArg = "/next" || fastArg = "next") {
+        Run, "%fastStudio%" --cycle, %A_ScriptDir%, Hide
+        ExitApp
+    } else if (fastArg = "/safe" || fastArg = "safe") {
+        Run, "%fastStudio%" --safe, %A_ScriptDir%, Hide
+        ExitApp
+    } else if (fastArg = "/anime" || fastArg = "anime") {
+        Run, "%fastStudio%" --anime, %A_ScriptDir%, Hide
+        ExitApp
+    } else if (fastArg = "/menu" || fastArg = "menu" || fastArg = "/gui" || InStr(fastArg, "+") || InStr(fastArg, "menu") || InStr(fastArg, "gui")) {
+        Run, "%fastStudio%" --tab 0, %A_ScriptDir%
+        ExitApp
+    } else if (fastArg = "/tuning" || fastArg = "tuning" || fastArg = "/physics" || fastArg = "/dynamics" || fastArg = "/vfx" || fastArg = "/themevfx") {
+        Run, "%fastStudio%" --tab 1, %A_ScriptDir%
+        ExitApp
+    } else if (fastArg = "/charms" || fastArg = "charms") {
+        Run, "%fastStudio%" --tab 2, %A_ScriptDir%
+        ExitApp
+    } else if (fastArg = "/notifs" || fastArg = "notifs" || fastArg = "/vip" || fastArg = "vip") {
+        Run, "%fastStudio%" --tab 3, %A_ScriptDir%
+        ExitApp
+    } else if (fastArg = "/games" || fastArg = "games") {
+        Run, "%fastStudio%" --tab 4, %A_ScriptDir%
+        ExitApp
+    } else if (fastArg = "/hotkeys" || fastArg = "hotkeys") {
+        Run, "%fastStudio%" --tab 5, %A_ScriptDir%
+        ExitApp
+    } else if (fastArg = "/sandbox" || fastArg = "sandbox") {
+        Run, "%fastStudio%" --tab 6, %A_ScriptDir%
+        ExitApp
+    }
+}
+
 ; ==============================================================================
 
 ; CursorSwitcher.ahk - مبدل المؤشرات الذكي المتكامل لبيئة FlxAHK (v2.2)
@@ -61,6 +107,11 @@ global physParticleStyle := 0
 global physMotionTrail := 0
 global physMotionTrailThreshold := 16.0
 global physMotionTrailOpacity := 0.35
+global physTooltipAvoidMode := 1
+global physCharmFishing := 0
+global physCharmPermanent := 0
+global physCharmWeight := 1.0
+global physShockwaveStyle := 0
 global gActiveCursors := []
 
 ; تسجيل مراقب رسائل الطاقة لحماية الماوس بعد السبات
@@ -81,30 +132,75 @@ IniRead, safeDynamicMode, %iniFile%, Settings, SafeDynamicMode, %legacyMode%
 IniRead, animeDynamicCursor, %iniFile%, Settings, AnimeDynamicCursor, 0
 IniRead, animeDynamicMode, %iniFile%, Settings, AnimeDynamicMode, 0
 
-; قراءة إعدادات فيزياء الحركة التفاعلية
-IniRead, physPreset, %iniFile%, Dynamics, Preset, Balanced
-IniRead, physStiffnessClose, %iniFile%, Dynamics, StiffnessClose, 0.24
-IniRead, physStiffnessMedium, %iniFile%, Dynamics, StiffnessMedium, 0.42
-IniRead, physStiffnessFar, %iniFile%, Dynamics, StiffnessFar, 0.65
-IniRead, physStretchFactor, %iniFile%, Dynamics, StretchFactor, 0.025
-IniRead, physMaxStretch, %iniFile%, Dynamics, MaxStretch, 2.2
-IniRead, physTiltFactor, %iniFile%, Dynamics, TiltFactor, 1.2
-IniRead, physMaxTilt, %iniFile%, Dynamics, MaxTilt, 22.0
-IniRead, physFullscreenAutoHide, %iniFile%, Dynamics, FullscreenAutoHide, 1
-IniRead, physFullscreenTimeoutMs, %iniFile%, Dynamics, FullscreenIdleTimeoutMs, 2000
-IniRead, physClickSquish, %iniFile%, Dynamics, ClickSquish, 1
-IniRead, physClickSquishFactor, %iniFile%, Dynamics, ClickSquishFactor, 0.18
-IniRead, physClickParticles, %iniFile%, Dynamics, ClickParticles, 1
-IniRead, physParticleStyle, %iniFile%, Dynamics, ParticleStyle, 0
-IniRead, physMotionTrail, %iniFile%, Dynamics, MotionTrail, 0
-IniRead, physMotionTrailThreshold, %iniFile%, Dynamics, MotionTrailThreshold, 16.0
-IniRead, physMotionTrailOpacity, %iniFile%, Dynamics, MotionTrailOpacity, 0.35
+; قراءة إعدادات فيزياء الحركة التفاعلية (settings.ini هو المصدر الموحد الأساسي عند وجوده)
+if (FileExist(dynConfig)) {
+    IniRead, physPreset, %iniFile%, Dynamics, Preset, Balanced
+    IniRead, physStiffnessClose, %dynConfig%, Physics, StiffnessClose, 0.24
+    IniRead, physStiffnessMedium, %dynConfig%, Physics, StiffnessMedium, 0.42
+    IniRead, physStiffnessFar, %dynConfig%, Physics, StiffnessFar, 0.65
+    IniRead, physStretchFactor, %dynConfig%, Physics, StretchFactor, 0.025
+    IniRead, physMaxStretch, %dynConfig%, Physics, MaxStretch, 2.2
+    IniRead, physTiltFactor, %dynConfig%, Physics, TiltFactor, 1.2
+    IniRead, physMaxTilt, %dynConfig%, Physics, MaxTilt, 22.0
+    IniRead, physFullscreenAutoHide, %dynConfig%, Idle, FullscreenAutoHide, 1
+    IniRead, physFullscreenTimeoutMs, %dynConfig%, Idle, FullscreenIdleTimeoutMs, 2000
+    IniRead, physClickSquish, %dynConfig%, Effects, ClickSquish, 0
+    IniRead, physClickSquishFactor, %dynConfig%, Effects, ClickSquishFactor, 0.18
+    IniRead, physClickParticles, %dynConfig%, Effects, ClickParticles, 1
+    IniRead, physParticleStyle, %dynConfig%, Effects, ParticleStyle, 0
+    IniRead, physMotionTrail, %dynConfig%, Effects, MotionTrail, 1
+    IniRead, physMotionTrailThreshold, %dynConfig%, Effects, MotionTrailThreshold, 16.0
+    IniRead, physMotionTrailOpacity, %dynConfig%, Effects, MotionTrailOpacity, 0.35
+    IniRead, physTooltipAvoidMode, %dynConfig%, Tooltip, AvoidMode, 1
+    IniRead, physCharmFishing, %dynConfig%, Charm, FishingMode, 1
+    IniRead, physCharmPermanent, %dynConfig%, Charm, PermanentMode, 0
+    IniRead, physCharmWeight, %dynConfig%, Charm, Weight, 1.0
+    IniRead, physShockwaveStyle, %dynConfig%, Charm, ShockwaveStyle, 0
+} else {
+    IniRead, physPreset, %iniFile%, Dynamics, Preset, Balanced
+    IniRead, physStiffnessClose, %iniFile%, Dynamics, StiffnessClose, 0.24
+    IniRead, physStiffnessMedium, %iniFile%, Dynamics, StiffnessMedium, 0.42
+    IniRead, physStiffnessFar, %iniFile%, Dynamics, StiffnessFar, 0.65
+    IniRead, physStretchFactor, %iniFile%, Dynamics, StretchFactor, 0.025
+    IniRead, physMaxStretch, %iniFile%, Dynamics, MaxStretch, 2.2
+    IniRead, physTiltFactor, %iniFile%, Dynamics, TiltFactor, 1.2
+    IniRead, physMaxTilt, %iniFile%, Dynamics, MaxTilt, 22.0
+    IniRead, physFullscreenAutoHide, %iniFile%, Dynamics, FullscreenAutoHide, 1
+    IniRead, physFullscreenTimeoutMs, %iniFile%, Dynamics, FullscreenIdleTimeoutMs, 2000
+    IniRead, physClickSquish, %iniFile%, Dynamics, ClickSquish, 0
+    IniRead, physClickSquishFactor, %iniFile%, Dynamics, ClickSquishFactor, 0.18
+    IniRead, physClickParticles, %iniFile%, Dynamics, ClickParticles, 1
+    IniRead, physParticleStyle, %iniFile%, Dynamics, ParticleStyle, 0
+    IniRead, physMotionTrail, %iniFile%, Dynamics, MotionTrail, 1
+    IniRead, physMotionTrailThreshold, %iniFile%, Dynamics, MotionTrailThreshold, 16.0
+    IniRead, physMotionTrailOpacity, %iniFile%, Dynamics, MotionTrailOpacity, 0.35
+    IniRead, physTooltipAvoidMode, %iniFile%, Dynamics, TooltipAvoidMode, 1
+    IniRead, physCharmFishing, %iniFile%, Dynamics, CharmFishingMode, 1
+    IniRead, physCharmPermanent, %iniFile%, Dynamics, CharmPermanentMode, 0
+    IniRead, physCharmWeight, %iniFile%, Dynamics, CharmWeight, 1.0
+    IniRead, physShockwaveStyle, %iniFile%, Dynamics, ShockwaveStyle, 0
+}
 
 ; فحص المعاملات
 arg1 := (A_Args.Length() >= 1) ? A_Args[1] : ""
+studioExe := A_ScriptDir "\CursorStudio.exe"
+if (arg1 = "/charm" || arg1 = "charm" || arg1 = "/spawn-charm") {
+    if (!SendDynamicCursorIPC("SPAWN_CHARM")) {
+        TrayTip, FlxAHK DynamicCursor, ⚠️ فعّل المؤشر التفاعلي (Dynamic Cursor) أولاً لعرض الميداليات!, 3, 2
+    }
+    ExitApp
+}
+if (arg1 = "/clear-charms" || arg1 = "clear-charms") {
+    SendDynamicCursorIPC("CLEAR_CHARMS")
+    ExitApp
+}
 isMenuRequested := (arg1 = "/menu" || arg1 = "menu" || arg1 = "/gui" || InStr(arg1, "+") || InStr(arg1, "menu") || InStr(arg1, "gui"))
 
 if (isMenuRequested) {
+    if (FileExist(studioExe)) {
+        Run, "%studioExe%" --tab 0, %A_ScriptDir%
+        ExitApp
+    }
     ShowVisualGUI()
     return
 }
@@ -115,16 +211,56 @@ if (arg1 = "/isolate" || arg1 = "isolate" || arg1 = "/quarantine" || arg1 = "qua
 }
 
 if (arg1 = "/tuning" || arg1 = "tuning" || arg1 = "/physics" || arg1 = "/dynamics") {
+    if (FileExist(studioExe)) {
+        Run, "%studioExe%" --tab 1, %A_ScriptDir%
+        ExitApp
+    }
     ShowDynamicsTuningGUI()
     return
 }
 
+if (arg1 = "/charms" || arg1 = "charms") {
+    if (FileExist(studioExe)) {
+        Run, "%studioExe%" --tab 2, %A_ScriptDir%
+        ExitApp
+    }
+}
+
+if (arg1 = "/notifs" || arg1 = "notifs" || arg1 = "/vip" || arg1 = "vip") {
+    if (FileExist(studioExe)) {
+        Run, "%studioExe%" --tab 3, %A_ScriptDir%
+        ExitApp
+    }
+}
+
+if (arg1 = "/games" || arg1 = "games") {
+    if (FileExist(studioExe)) {
+        Run, "%studioExe%" --tab 4, %A_ScriptDir%
+        ExitApp
+    }
+}
+
+if (arg1 = "/hotkeys" || arg1 = "hotkeys") {
+    if (FileExist(studioExe)) {
+        Run, "%studioExe%" --tab 5, %A_ScriptDir%
+        ExitApp
+    }
+}
+
 if (arg1 = "/sandbox" || arg1 = "sandbox") {
+    if (FileExist(studioExe)) {
+        Run, "%studioExe%" --tab 6, %A_ScriptDir%
+        ExitApp
+    }
     ShowCursorSandboxGUI()
     return
 }
 
 if (arg1 = "/vfx" || arg1 = "/themevfx" || arg1 = "themevfx") {
+    if (FileExist(studioExe)) {
+        Run, "%studioExe%" --tab 1, %A_ScriptDir%
+        ExitApp
+    }
     ShowThemeVFXMatrixGUI()
     return
 }
@@ -191,14 +327,10 @@ ApplyThemeMode(targetMode) {
     IniWrite, %eff%, %iniFile%, Dynamics, ParticleStyle
     IniWrite, %eff%, %dynConfig%, Effects, ParticleStyle
     swapCode := (targetMode = "Anime") ? 2 : 1
-
+    IniWrite, % (isDyn ? 1 : 0), %dynConfig%, Physics, DynamicEffects
+    StartDynamicCursor(dynM, tTheme, tSize, isDyn ? 1 : 0)
     if (isDyn) {
-        StartDynamicCursor(dynM, tTheme, tSize)
         SendDynamicCursorIPC("SWAP " swapCode)
-
-    } else {
-        StopDynamicCursor()
-        ApplyThemeByName(tTheme, tSize)
     }
     return true
 }
@@ -264,14 +396,10 @@ CycleNextTheme() {
         IniWrite, % newTheme.id, %iniFile%, Settings, SafeTheme
     }
     swapCode := (currMode = "Anime") ? 2 : 1
-
+    IniWrite, % (isDyn ? 1 : 0), %dynConfig%, Physics, DynamicEffects
+    StartDynamicCursor(currentDynMode, newTheme.id, currentSize, isDyn ? 1 : 0)
     if (isDyn) {
-        StartDynamicCursor(currentDynMode, newTheme.id, currentSize)
         SendDynamicCursorIPC("SWAP " swapCode)
-
-    } else {
-        StopDynamicCursor()
-        ApplyThemeByName(newTheme.id, currentSize)
     }
 }
 
@@ -343,12 +471,23 @@ GetThemeList(category) {
     return list
 }
 
+GetLogicalCursorBaseSize(physSize) {
+    dpi := (A_ScreenDPI > 0) ? A_ScreenDPI : 96
+    baseSz := Round(physSize * 96 / dpi)
+    if (baseSz < 32)
+        baseSz := 32
+    if (baseSz > 96)
+        baseSz := 96
+    return baseSz
+}
+
 ApplyThemeByName(themeName, cursorSize := 32) {
     global gActiveCursors
     if (cursorSize < 32)
         cursorSize := 32
-    ; 1. تحديث قيمة الحجم في الريجستري
-    RegWrite, REG_DWORD, HKCU, Control Panel\Cursors, CursorBaseSize, %cursorSize%
+    ; 1. تحديث قيمة الحجم في الريجستري (محسوبة بنسبة 96 DPI لمنع التضخم المضاعف)
+    regBaseSize := GetLogicalCursorBaseSize(cursorSize)
+    RegWrite, REG_DWORD, HKCU, Control Panel\Cursors, CursorBaseSize, %regBaseSize%
     ; 2. كتابة مسارات المؤشرات وتجهيز قائمة gActiveCursors
     if (themeName = "Default" || themeName = "Windows Default" || themeName = "")
         success := ApplyDefaultWindowsTheme()
@@ -433,7 +572,10 @@ SyncThemeToDynamicCursor(themeId) {
         genScript := A_ScriptDir "\..\generate_all_theme_assets.py"
 
         if FileExist(genScript) {
-            RunWait, python "%genScript%", %A_ScriptDir%, Hide
+            pyC := Flx_FindPython()
+            if (pyC = "")
+                pyC := "python.exe"
+            RunWait, "%pyC%" "%genScript%", %A_ScriptDir%, Hide
         }
     }
 
@@ -476,9 +618,9 @@ WaitDynamicCursorIPC(timeoutMs := 3000) {
     return false
 }
 
-StartDynamicCursor(mode := 0, theme := "", size := 32) {
+StartDynamicCursor(mode := 0, theme := "", size := 32, dynEffects := -1) {
     global dynExe, dynDir, dynConfig, safeTheme, safeSize, animeTheme, animeSize
-    global safeDynamicMode, animeDynamicMode
+    global safeDynamicMode, animeDynamicMode, safeDynamicCursor, animeDynamicCursor
     global physParticleStyle, iniFile
     if (!FileExist(dynExe))
         return
@@ -489,34 +631,45 @@ StartDynamicCursor(mode := 0, theme := "", size := 32) {
         size  := (curr = "Anime") ? animeSize  : safeSize
         mode  := (curr = "Anime") ? animeDynamicMode : safeDynamicMode
     }
+    if (dynEffects = -1) {
+        dynEffects := (curr = "Anime") ? (animeDynamicCursor ? 1 : 0) : (safeDynamicCursor ? 1 : 0)
+    }
     ; 1. مزامنة مجلد الثيم للمحرك (نسخ صور الـ 14 دوراً)
     SyncThemeToDynamicCursor(theme)
     ; 1.2 تحديث نمط مؤثرات النقر (VFX) ليتوافق دائماً وتلقائياً مع الثيم المختار
     physParticleStyle := GetThemeVFX(theme, (curr = "Safe"))
     IniWrite, %physParticleStyle%, %iniFile%, Dynamics, ParticleStyle
     IniWrite, %physParticleStyle%, %dynConfig%, Effects, ParticleStyle
-    ; 2. مزامنة معاملات الفيزياء ثم ضبط وضع المحاكاة والحجم في settings.ini
-    ApplyAndBroadcastPhysics(false)
+    ; 2. الحفاظ على settings.ini كمصدر وحيد عند وجوده (وكتابته فقط في أول تشغيل)
+    if (!FileExist(dynConfig)) {
+        ApplyAndBroadcastPhysics(false)
+    }
     IniWrite, %mode%, %dynConfig%, Physics, SimulationMode
+    IniWrite, %dynEffects%, %dynConfig%, Physics, DynamicEffects
     IniWrite, %size%, %dynConfig%, Appearance, CursorSize
-    ; 2.5 تحديث الريجستري (الحجم ومسارات الثيم) قبل إعادة التحميل أو التشغيل لضمان تطابق مؤشرات النظام (UAC / Kaspersky)
-    RegWrite, REG_DWORD, HKCU, Control Panel\Cursors, CursorBaseSize, %size%
+    IniWrite, %theme%, %dynConfig%, Appearance, ActiveThemeName
+    ; 2.5 تحديث الريجستري (الحجم ومسارات الثيم بنسبة 96 DPI لمنع التضخم المضاعف في UAC / النظام)
+    regBaseSize := GetLogicalCursorBaseSize(size)
+    RegWrite, REG_DWORD, HKCU, Control Panel\Cursors, CursorBaseSize, %regBaseSize%
     if (theme = "Default" || theme = "Windows Default" || theme = "")
         ApplyDefaultWindowsTheme()
     else
         ApplyCustomThemeFromDir(theme)
-    ; 3. إذا كان المحرك قيد التشغيل بالفعل، نرسل أمر إعادة التحميل اللحظي وتحديث الحجم عبر الـ Named Pipe
-    if (SendDynamicCursorIPC("CMD 1002")) {
+    ; 3. إذا كان المحرك قيد التشغيل بالفعل، نرسل أمر التفعيل/السكون وإعادة التحميل اللحظي وتحديث الحجم عبر الـ Named Pipe
+    if (SendDynamicCursorIPC("PAUSE 0")) {
+        SendDynamicCursorIPC("DYNAMIC " dynEffects)
+        SendDynamicCursorIPC("CMD 1002")
         SendDynamicCursorIPC("SIZE " size " 1")
         return
     }
     ; 4. تشغيل الأداة وانتظار جاهزية قناة الاتصال المباشرة (عبر حاجز UIAccess)
     Run, "%dynExe%", %dynDir%
     if (WaitDynamicCursorIPC(3000)) {
-        HideWindowsCursors()
+        SendDynamicCursorIPC("PAUSE 0")
+        SendDynamicCursorIPC("DYNAMIC " dynEffects)
         SendDynamicCursorIPC("SIZE " size " 1")
     } else {
-        DllCall("SystemParametersInfo", "UInt", 0x2029, "UInt", 0, "Ptr", size, "UInt", 0)
+        DllCall("SystemParametersInfo", "UInt", 0x2029, "UInt", 0, "Ptr", regBaseSize, "UInt", 0)
         DllCall("SystemParametersInfo", "UInt", 0x0057, "UInt", 0, "Ptr", 0, "UInt", 2)
         ApplyThemeByName(theme, size)
     }
@@ -1120,15 +1273,10 @@ ApplySafeSizeDebounced:
     IniWrite, %safeSize%, %iniFile%, Settings, SafeCursorSize
 
     if (GetCurrentActiveMode() = "Safe") {
-        RegWrite, REG_DWORD, HKCU, Control Panel\Cursors, CursorBaseSize, %safeSize%
-
-        if (safeDynamicCursor) {
-            IniWrite, %safeSize%, %dynConfig%, Appearance, CursorSize
-            SendDynamicCursorIPC("SIZE " safeSize " 1")
-
-        } else {
-            ApplyThemeByName(safeTheme, safeSize)
-        }
+        regBaseSize := GetLogicalCursorBaseSize(safeSize)
+        RegWrite, REG_DWORD, HKCU, Control Panel\Cursors, CursorBaseSize, %regBaseSize%
+        IniWrite, %safeSize%, %dynConfig%, Appearance, CursorSize
+        SendDynamicCursorIPC("SIZE " safeSize " 1")
     }
 return
 
@@ -1137,7 +1285,7 @@ OnAnimeSliderChange:
     animeSize := newAnimeVal
     GuiControl, Text, AnimeSizeText, %newAnimeVal% px
 
-    if (GetCurrentActiveMode() = "Anime" && animeDynamicCursor) {
+    if (GetCurrentActiveMode() = "Anime") {
         SendDynamicCursorIPC("SIZE " newAnimeVal " 0")
     }
     SetTimer, ApplyAnimeSizeDebounced, -150
@@ -1147,15 +1295,10 @@ ApplyAnimeSizeDebounced:
     IniWrite, %animeSize%, %iniFile%, Settings, AnimeCursorSize
 
     if (GetCurrentActiveMode() = "Anime") {
-        RegWrite, REG_DWORD, HKCU, Control Panel\Cursors, CursorBaseSize, %animeSize%
-
-        if (animeDynamicCursor) {
-            IniWrite, %animeSize%, %dynConfig%, Appearance, CursorSize
-            SendDynamicCursorIPC("SIZE " animeSize " 1")
-
-        } else {
-            ApplyThemeByName(animeTheme, animeSize)
-        }
+        regBaseSize := GetLogicalCursorBaseSize(animeSize)
+        RegWrite, REG_DWORD, HKCU, Control Panel\Cursors, CursorBaseSize, %regBaseSize%
+        IniWrite, %animeSize%, %dynConfig%, Appearance, CursorSize
+        SendDynamicCursorIPC("SIZE " animeSize " 1")
     }
 return
 
@@ -1208,7 +1351,7 @@ ApplyAndBroadcastPhysics(broadcast := true) {
     global physStretchFactor, physMaxStretch, physTiltFactor, physMaxTilt
     global physFullscreenAutoHide, physFullscreenTimeoutMs
     global physClickSquish, physClickSquishFactor, physClickParticles, physParticleStyle
-    global physMotionTrail, physMotionTrailThreshold, physMotionTrailOpacity
+    global physMotionTrail, physMotionTrailThreshold, physMotionTrailOpacity, physTooltipAvoidMode, physCharmFishing, physCharmPermanent, physCharmWeight, physShockwaveStyle
     ; 1. حفظ في CursorSwitcher.ini
     IniWrite, %physPreset%, %iniFile%, Dynamics, Preset
     IniWrite, %physStiffnessClose%, %iniFile%, Dynamics, StiffnessClose
@@ -1227,6 +1370,11 @@ ApplyAndBroadcastPhysics(broadcast := true) {
     IniWrite, %physMotionTrail%, %iniFile%, Dynamics, MotionTrail
     IniWrite, %physMotionTrailThreshold%, %iniFile%, Dynamics, MotionTrailThreshold
     IniWrite, %physMotionTrailOpacity%, %iniFile%, Dynamics, MotionTrailOpacity
+    IniWrite, %physTooltipAvoidMode%, %iniFile%, Dynamics, TooltipAvoidMode
+    IniWrite, %physCharmFishing%, %iniFile%, Dynamics, CharmFishingMode
+    IniWrite, %physCharmPermanent%, %iniFile%, Dynamics, CharmPermanentMode
+    IniWrite, %physCharmWeight%, %iniFile%, Dynamics, CharmWeight
+    IniWrite, %physShockwaveStyle%, %iniFile%, Dynamics, ShockwaveStyle
     ; 2. كتابة إلى settings.ini الخاص بمحرك DynamicCursor
     IniWrite, %physStiffnessFar%, %dynConfig%, Physics, StiffnessFar
     IniWrite, %physStiffnessMedium%, %dynConfig%, Physics, StiffnessMedium
@@ -1244,6 +1392,11 @@ ApplyAndBroadcastPhysics(broadcast := true) {
     IniWrite, %physMotionTrail%, %dynConfig%, Effects, MotionTrail
     IniWrite, %physMotionTrailThreshold%, %dynConfig%, Effects, MotionTrailThreshold
     IniWrite, %physMotionTrailOpacity%, %dynConfig%, Effects, MotionTrailOpacity
+    IniWrite, %physTooltipAvoidMode%, %dynConfig%, Tooltip, AvoidMode
+    IniWrite, %physCharmFishing%, %dynConfig%, Charm, FishingMode
+    IniWrite, %physCharmPermanent%, %dynConfig%, Charm, PermanentMode
+    IniWrite, %physCharmWeight%, %dynConfig%, Charm, Weight
+    IniWrite, %physShockwaveStyle%, %dynConfig%, Charm, ShockwaveStyle
     ; 3. إرسال أمر التحديث اللحظي للمحرك إذا كان قيد التشغيل
 
     if (broadcast) {
@@ -1397,7 +1550,7 @@ ShowDynamicsTuningGUI() {
     Gui, DynGUI:Add, Text, x480 y408 w80 h22 vDynTimeoutText, %timeoutSliderVal% ثواني
     ; 5. المؤثرات التفاعلية والنبضات (Micro-Interactions & FX)
     Gui, DynGUI:Font, s9 Bold c50FA7B, Segoe UI
-    Gui, DynGUI:Add, GroupBox, x16 y450 w556 h145,  Micro-Interactions & FX (المؤثرات التفاعلية والنبضات)
+    Gui, DynGUI:Add, GroupBox, x16 y450 w556 h272,  Micro-Interactions & FX (المؤثرات التفاعلية والنبضات)
     squishChk := (physClickSquish ? "Checked" : "")
     squishSliderVal := Round(physClickSquishFactor * 100)
     Gui, DynGUI:Font, s9 Bold cWhite, Segoe UI
@@ -1418,17 +1571,37 @@ ShowDynamicsTuningGUI() {
     Gui, DynGUI:Add, Slider, x295 y552 w175 h30 vDynTrailSlider Range10-70 Line5 Page10 ToolTipBottom gOnDynFxChange, %trailSliderVal%
     Gui, DynGUI:Font, s9 Bold cFF79C6, Segoe UI
     Gui, DynGUI:Add, Text, x480 y555 w80 h22 vDynTrailText, %trailSliderVal%`% (طيف)
+    Gui, DynGUI:Font, s9 Bold cWhite, Segoe UI
+    Gui, DynGUI:Add, Text, x30 y595 w190 h22, تفادي التلميحات (Tooltips):
+    tipAvoidIdx := (physTooltipAvoidMode >= 0 && physTooltipAvoidMode <= 2) ? (physTooltipAvoidMode + 1) : 2
+    Gui, DynGUI:Font, s8 Bold cWhite, Segoe UI
+    Gui, DynGUI:Add, DropDownList, x225 y592 w335 vDynTooltipAvoidDDL Choose%tipAvoidIdx% AltSubmit gOnDynFxChange, ⛔ معطّل (Off - بدون تغيير)|👻 تلاشي ناعم (Fade - مفضّل لقراءة النص)|🔍 تصغير مؤقت (Shrink - مع ثبات رأس المؤشر)
+    fishingChk := (physCharmFishing ? "Checked" : "")
+    permChk := (physCharmPermanent ? "Checked" : "")
+    weightSliderVal := Round(physCharmWeight * 100)
+    Gui, DynGUI:Font, s9 Bold cWhite, Segoe UI
+    Gui, DynGUI:Add, CheckBox, x30 y628 w330 h22 vDynCharmFishingCheck gOnDynFxChange %fishingChk%, 🪢 خيط مطاطي تفاعلي طويل (تفاعل مع النوافذ)
+    Gui, DynGUI:Add, CheckBox, x30 y656 w330 h22 vDynCharmPermanentCheck gOnDynFxChange %permChk%, ✨ ميدالية دائمة معلّقة بالمؤشر (Ctrl+Alt+M لإضافة المزيد)
+    Gui, DynGUI:Font, s8 Bold c50FA7B, Segoe UI
+    Gui, DynGUI:Add, Button, x368 y626 w124 h52 gOnDynTestCharm, ✨ +إضافة ميدالية`n(اضغط للمزيد)
+    Gui, DynGUI:Font, s8 Bold cFF79C6, Segoe UI
+    Gui, DynGUI:Add, Button, x496 y626 w64 h52 gOnDynClearCharms, 🧹 مسح
+    Gui, DynGUI:Font, s9 Bold cWhite, Segoe UI
+    Gui, DynGUI:Add, Text, x30 y688 w190 h22, ⚖️ ثقل الميدالية (Weight):
+    Gui, DynGUI:Add, Slider, x225 y684 w245 h30 vDynCharmWeightSlider Range30-250 Line10 Page25 ToolTipBottom gOnDynFxChange, %weightSliderVal%
+    Gui, DynGUI:Font, s9 Bold c58A6FF, Segoe UI
+    Gui, DynGUI:Add, Text, x478 y688 w85 h22 vDynCharmWeightText, %weightSliderVal%`% (ثقل)
     ; زر مصفوفة مؤثرات الأشكال والشخصيات
     Gui, DynGUI:Font, s9 Bold c58A6FF, Segoe UI
-    Gui, DynGUI:Add, Button, x16 y590 w556 h30 gOnOpenThemeVFXMatrix, 🎨 تخصيص مؤثرات النقر لكل شكل وشخصية (Theme VFX Matrix)...
+    Gui, DynGUI:Add, Button, x16 y728 w556 h30 gOnOpenThemeVFXMatrix, 🎨 تخصيص مؤثرات النقر لكل شكل وشخصية (Theme VFX Matrix)...
     ; تنبيه المعاينة الفورية
     Gui, DynGUI:Font, s8 Italic cAAAAAA, Segoe UI
-    Gui, DynGUI:Add, Text, x18 y628 w550 h18 Center, 💡 المعاينة حية وفورية! انقر وحرك الماوس لتشعر بفيزياء النقر والارتداد والشبح مباشرة.
+    Gui, DynGUI:Add, Text, x18 y764 w550 h18 Center, 💡 Ctrl+Alt+M لإضافة ميداليات متصادمة (Ctrl+Alt+Shift+M لمسحها).
     ; أزرار التحكم السفلية
     Gui, DynGUI:Font, s9 Bold cWhite, Segoe UI
-    Gui, DynGUI:Add, Button, x80 y654 w190 h34 gOnDynResetDefaults, 🔄 استعادة الافتراضي
-    Gui, DynGUI:Add, Button, x310 y654 w190 h34 gOnDynClose, ✕ إغلاق النافذة
-    Gui, DynGUI:Show, w588 h700, FlxAHK - Dynamics Studio
+    Gui, DynGUI:Add, Button, x80 y790 w190 h34 gOnDynResetDefaults, 🔄 استعادة الافتراضي
+    Gui, DynGUI:Add, Button, x310 y790 w190 h34 gOnDynClose, ✕ إغلاق النافذة
+    Gui, DynGUI:Show, w588 h836, FlxAHK - Dynamics Studio
 }
 
 OnDynPresetEsports:
@@ -1528,6 +1701,10 @@ OnDynFxChange:
     GuiControlGet, sStyle, DynGUI:, DynParticleStyleDDL
     GuiControlGet, chkTrail, DynGUI:, DynTrailCheck
     GuiControlGet, sTrail, DynGUI:, DynTrailSlider
+    GuiControlGet, sTipAvoid, DynGUI:, DynTooltipAvoidDDL
+    GuiControlGet, chkFishing, DynGUI:, DynCharmFishingCheck
+    GuiControlGet, chkPermanent, DynGUI:, DynCharmPermanentCheck
+    GuiControlGet, sWeight, DynGUI:, DynCharmWeightSlider
     physClickSquish := chkSquish
     physClickSquishFactor := Round(sSquish / 100.0, 2)
     physClickParticles := chkPart
@@ -1535,11 +1712,28 @@ OnDynFxChange:
     if (sStyle >= 1 && sStyle <= 6) {
         physParticleStyle := sStyle - 1
     }
+    if (sTipAvoid >= 1 && sTipAvoid <= 3) {
+        physTooltipAvoidMode := sTipAvoid - 1
+    }
+    physCharmFishing := chkFishing
+    physCharmPermanent := chkPermanent
+    physCharmWeight := Round(sWeight / 100.0, 2)
     physMotionTrail := chkTrail
     physMotionTrailOpacity := Round(sTrail / 100.0, 2)
     GuiControl, DynGUI:Text, DynSquishText, %sSquish%`% (انضغاط)
     GuiControl, DynGUI:Text, DynTrailText, %sTrail%`% (طيف)
+    GuiControl, DynGUI:Text, DynCharmWeightText, %sWeight%`% (ثقل)
     ApplyAndBroadcastPhysics(true)
+return
+
+OnDynTestCharm:
+    if (!SendDynamicCursorIPC("SPAWN_CHARM")) {
+        TrayTip, FlxAHK DynamicCursor, ⚠️ فعّل المؤشر التفاعلي (Dynamic Cursor) أولاً لعرض الميداليات!, 3, 2
+    }
+return
+
+OnDynClearCharms:
+    SendDynamicCursorIPC("CLEAR_CHARMS")
 return
 
 OnOpenSandbox:
@@ -1593,12 +1787,13 @@ CheckAndRunAutoInstaller(showFeedback := false) {
         installerScript := A_ScriptDir "\auto_installer.py"
         if (!FileExist(installerScript))
             installerScript := A_ScriptDir "\..\auto_installer.py"
-        if (!FileExist(installerScript))
-            installerScript := "C:\Users\KorosSama\Documents\GitHub\dynamic-cursor\tools\auto_installer.py"
 
         if (FileExist(installerScript)) {
             outLog := A_Temp "\flx_autoinstall.log"
-            RunWait, %ComSpec% /c python "%installerScript%" > "%outLog%" 2>&1,, Hide
+            pyC := Flx_FindPython()
+            if (pyC = "")
+                pyC := "python.exe"
+            RunWait, %ComSpec% /c "%pyC%" "%installerScript%" > "%outLog%" 2>&1,, Hide
             exitCode := ErrorLevel
             installedCount := 0
             failedCount := 0
@@ -2088,3 +2283,4 @@ ToggleAnimeQuarantine(silent := false) {
         }
     }
 }
+#Include %A_ScriptDir%\FlxUtils.ahk

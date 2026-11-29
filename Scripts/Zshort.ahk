@@ -80,7 +80,6 @@ if (StrLen(key) = 1) {
 }
 else
 {
-    Input, key, L1
     ExitApp
 }
 ExitApp  ; إنهاء افتراضي إذا لم يتم إدخال شيء

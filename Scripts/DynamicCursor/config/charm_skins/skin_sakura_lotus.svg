@@ -1,0 +1,138 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 112 112">
+  <defs>
+    <linearGradient id="alabaster" x1="15%" y1="0%" x2="85%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="45%" stop-color="#F7F3EA"/>
+      <stop offset="100%" stop-color="#D7CEBE"/>
+    </linearGradient>
+    <linearGradient id="paleGold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFF8DE"/>
+      <stop offset="36%" stop-color="#EED596"/>
+      <stop offset="72%" stop-color="#CFA55B"/>
+      <stop offset="100%" stop-color="#8C6226"/>
+    </linearGradient>
+    <linearGradient id="paleGoldV" x1="50%" y1="0%" x2="50%" y2="100%">
+      <stop offset="0%" stop-color="#FFFDF5"/>
+      <stop offset="45%" stop-color="#E8C97E"/>
+      <stop offset="100%" stop-color="#8F6526"/>
+    </linearGradient>
+    <linearGradient id="roseBronze" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFE0D6"/>
+      <stop offset="48%" stop-color="#D9947A"/>
+      <stop offset="100%" stop-color="#7A3E36"/>
+    </linearGradient>
+    <linearGradient id="celestialIndigo" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#343D7A"/>
+      <stop offset="50%" stop-color="#1E234E"/>
+      <stop offset="100%" stop-color="#0E112B"/>
+    </linearGradient>
+    <linearGradient id="abyssHull" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#3E325C"/>
+      <stop offset="52%" stop-color="#221938"/>
+      <stop offset="100%" stop-color="#100A1F"/>
+    </linearGradient>
+    <linearGradient id="solarGold" x1="10%" y1="0%" x2="90%" y2="100%">
+      <stop offset="0%" stop-color="#FFFDF5"/>
+      <stop offset="35%" stop-color="#FFE184"/>
+      <stop offset="78%" stop-color="#F5A623"/>
+      <stop offset="100%" stop-color="#B05B0C"/>
+    </linearGradient>
+    <linearGradient id="sakuraPetal" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFF5FA"/>
+      <stop offset="50%" stop-color="#FBCFE8"/>
+      <stop offset="100%" stop-color="#EC4899"/>
+    </linearGradient>
+    <linearGradient id="quantumGem" x1="15%" y1="0%" x2="85%" y2="100%">
+      <stop offset="0%" stop-color="#FDF4FF"/>
+      <stop offset="38%" stop-color="#E879F9"/>
+      <stop offset="78%" stop-color="#9333EA"/>
+      <stop offset="100%" stop-color="#4C1D95"/>
+    </linearGradient>
+    <radialGradient id="glowGold" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FFE699" stop-opacity="0.52"/>
+      <stop offset="60%" stop-color="#F59E0B" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#F59E0B" stop-opacity="0.0"/>
+    </radialGradient>
+    <radialGradient id="glowSakura" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#F9A8D4" stop-opacity="0.48"/>
+      <stop offset="60%" stop-color="#EC4899" stop-opacity="0.15"/>
+      <stop offset="100%" stop-color="#EC4899" stop-opacity="0.0"/>
+    </radialGradient>
+    <radialGradient id="glowViolet" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#E879F9" stop-opacity="0.48"/>
+      <stop offset="60%" stop-color="#9333EA" stop-opacity="0.15"/>
+      <stop offset="100%" stop-color="#9333EA" stop-opacity="0.0"/>
+    </radialGradient>
+    <radialGradient id="glowAqua" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#9BF6FF" stop-opacity="0.50"/>
+      <stop offset="60%" stop-color="#22D3EE" stop-opacity="0.15"/>
+      <stop offset="100%" stop-color="#22D3EE" stop-opacity="0.0"/>
+    </radialGradient>
+  </defs>
+
+  <circle cx="56" cy="13" r="7.5" fill="none" stroke="#141024" stroke-width="5.2"/>
+  <circle cx="56" cy="13" r="7.5" fill="none" stroke="url(#paleGold)" stroke-width="3.0"/>
+  <polygon points="50,19 62,19 59,28 53,28" fill="url(#paleGold)" stroke="#141024" stroke-width="1.3"/>
+  <g transform="rotate(22.5 56 64)">
+    <path d="M 56,24 C 65,34 65,48 56,56 C 47,48 47,34 56,24 Z" fill="url(#alabaster)" stroke="#141024" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M 56,28 C 61,36 61,46 56,52 C 51,46 51,36 56,28 Z" fill="url(#sakuraPetal)" fill-opacity="0.72"/>
+  </g>
+  <g transform="rotate(67.5 56 64)">
+    <path d="M 56,24 C 65,34 65,48 56,56 C 47,48 47,34 56,24 Z" fill="url(#alabaster)" stroke="#141024" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M 56,28 C 61,36 61,46 56,52 C 51,46 51,36 56,28 Z" fill="url(#sakuraPetal)" fill-opacity="0.72"/>
+  </g>
+  <g transform="rotate(112.5 56 64)">
+    <path d="M 56,24 C 65,34 65,48 56,56 C 47,48 47,34 56,24 Z" fill="url(#alabaster)" stroke="#141024" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M 56,28 C 61,36 61,46 56,52 C 51,46 51,36 56,28 Z" fill="url(#sakuraPetal)" fill-opacity="0.72"/>
+  </g>
+  <g transform="rotate(157.5 56 64)">
+    <path d="M 56,24 C 65,34 65,48 56,56 C 47,48 47,34 56,24 Z" fill="url(#alabaster)" stroke="#141024" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M 56,28 C 61,36 61,46 56,52 C 51,46 51,36 56,28 Z" fill="url(#sakuraPetal)" fill-opacity="0.72"/>
+  </g>
+  <g transform="rotate(202.5 56 64)">
+    <path d="M 56,24 C 65,34 65,48 56,56 C 47,48 47,34 56,24 Z" fill="url(#alabaster)" stroke="#141024" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M 56,28 C 61,36 61,46 56,52 C 51,46 51,36 56,28 Z" fill="url(#sakuraPetal)" fill-opacity="0.72"/>
+  </g>
+  <g transform="rotate(247.5 56 64)">
+    <path d="M 56,24 C 65,34 65,48 56,56 C 47,48 47,34 56,24 Z" fill="url(#alabaster)" stroke="#141024" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M 56,28 C 61,36 61,46 56,52 C 51,46 51,36 56,28 Z" fill="url(#sakuraPetal)" fill-opacity="0.72"/>
+  </g>
+  <g transform="rotate(292.5 56 64)">
+    <path d="M 56,24 C 65,34 65,48 56,56 C 47,48 47,34 56,24 Z" fill="url(#alabaster)" stroke="#141024" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M 56,28 C 61,36 61,46 56,52 C 51,46 51,36 56,28 Z" fill="url(#sakuraPetal)" fill-opacity="0.72"/>
+  </g>
+  <g transform="rotate(337.5 56 64)">
+    <path d="M 56,24 C 65,34 65,48 56,56 C 47,48 47,34 56,24 Z" fill="url(#alabaster)" stroke="#141024" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M 56,28 C 61,36 61,46 56,52 C 51,46 51,36 56,28 Z" fill="url(#sakuraPetal)" fill-opacity="0.72"/>
+  </g>
+  <g transform="rotate(45.0 56 64)">
+    <polygon points="56,37 60,46 56,50 52,46" fill="url(#paleGold)" stroke="#141024" stroke-width="1.1" stroke-linejoin="round"/>
+  </g>
+  <g transform="rotate(90.0 56 64)">
+    <polygon points="56,37 60,46 56,50 52,46" fill="url(#paleGold)" stroke="#141024" stroke-width="1.1" stroke-linejoin="round"/>
+  </g>
+  <g transform="rotate(135.0 56 64)">
+    <polygon points="56,37 60,46 56,50 52,46" fill="url(#paleGold)" stroke="#141024" stroke-width="1.1" stroke-linejoin="round"/>
+  </g>
+  <g transform="rotate(180.0 56 64)">
+    <polygon points="56,37 60,46 56,50 52,46" fill="url(#paleGold)" stroke="#141024" stroke-width="1.1" stroke-linejoin="round"/>
+  </g>
+  <g transform="rotate(225.0 56 64)">
+    <polygon points="56,37 60,46 56,50 52,46" fill="url(#paleGold)" stroke="#141024" stroke-width="1.1" stroke-linejoin="round"/>
+  </g>
+  <g transform="rotate(270.0 56 64)">
+    <polygon points="56,37 60,46 56,50 52,46" fill="url(#paleGold)" stroke="#141024" stroke-width="1.1" stroke-linejoin="round"/>
+  </g>
+  <g transform="rotate(315.0 56 64)">
+    <polygon points="56,37 60,46 56,50 52,46" fill="url(#paleGold)" stroke="#141024" stroke-width="1.1" stroke-linejoin="round"/>
+  </g>
+  <g transform="rotate(360.0 56 64)">
+    <polygon points="56,37 60,46 56,50 52,46" fill="url(#paleGold)" stroke="#141024" stroke-width="1.1" stroke-linejoin="round"/>
+  </g>
+  <circle cx="56" cy="64" r="19.5" fill="url(#paleGold)" stroke="#141024" stroke-width="1.6"/>
+  <circle cx="56" cy="64" r="15.0" fill="currentColor" stroke="#FFFFFF" stroke-width="1.3"/>
+  <path d="M 45,56 C 49,49 61,48 67,55 C 60,52 51,53 45,56 Z" fill="#FFFFFF" fill-opacity="0.78"/>
+  <ellipse cx="50" cy="57" rx="5.2" ry="3.0" transform="rotate(-30 50 57)" fill="#FFFFFF" fill-opacity="0.92"/>
+  <path d="M 48,74 C 55,78 64,76 68,69" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-opacity="0.78" stroke-linecap="round"/>
+
+</svg>

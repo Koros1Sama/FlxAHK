@@ -1,5 +1,7 @@
 ﻿#SingleInstance Force
 #Include %A_ScriptDir%\Gdip.ahk  ; المسار النسبي من مجلد السكربت المتقدم (Scripts)
+#Include %A_ScriptDir%\FlxUtils.ahk
+#Include %A_ScriptDir%\FlxCaptureFX.ahk
 Input, Key, L1 T3  ; انتظار إدخال رقم من NumPad لمدة 3 ثواني
 if (ErrorLevel = "Timeout")
     ExitApp
@@ -78,42 +80,10 @@ if (Key >= "1" && Key <= "9")
     Gdip_SaveBitmapToFile(pBitmap, FileName)
     Gdip_SetBitmapToClipboard(pBitmap)
     Gdip_DisposeImage(pBitmap)
+
+    ; تأثير تأكيد الالتقاط بأسلوب Flx Studio
+    Flx_PlayCaptureShutterFX(0, 0, A_ScreenWidth, A_ScreenHeight, 0xFF38BDF8)
     Gdip_Shutdown(pToken)
-
-    ; إعداد تأثير الوميض على الحواف
-    BorderWidth := 7  ; عرض الحافة (يمكنك تعديله حسب رغبتك)
-    FlashColor := "FFFFFF"  ; لون الوميض (أبيض، يمكنك تغييره مثل "FFFF00" للأصفر)
-
-    ; إنشاء GUI للحافة العلوية
-    Gui, BorderTop:+LastFound +AlwaysOnTop -Caption +ToolWindow
-    Gui, BorderTop:Color, %FlashColor%
-    Gui, BorderTop:Show, x0 y0 w%A_ScreenWidth% h%BorderWidth% NoActivate
-
-    ; إنشاء GUI للحافة السفلية
-    Gui, BorderBottom:+LastFound +AlwaysOnTop -Caption +ToolWindow
-    Gui, BorderBottom:Color, %FlashColor%
-    BottomY := A_ScreenHeight - BorderWidth
-    Gui, BorderBottom:Show, x0 y%BottomY% w%A_ScreenWidth% h%BorderWidth% NoActivate
-
-    ; إنشاء GUI للحافة اليسرى
-    Gui, BorderLeft:+LastFound +AlwaysOnTop -Caption +ToolWindow
-    Gui, BorderLeft:Color, %FlashColor%
-    Gui, BorderLeft:Show, x0 y0 w%BorderWidth% h%A_ScreenHeight% NoActivate
-
-    ; إنشاء GUI للحافة اليمنى
-    Gui, BorderRight:+LastFound +AlwaysOnTop -Caption +ToolWindow
-    Gui, BorderRight:Color, %FlashColor%
-    RightX := A_ScreenWidth - BorderWidth
-    Gui, BorderRight:Show, x%RightX% y0 w%BorderWidth% h%A_ScreenHeight% NoActivate
-
-    ; الانتظار لفترة قصيرة (مدة الوميض)
-    Sleep, 100  ; 100 مللي ثانية (يمكنك تعديل المدة)
-
-    ; إخفاء جميع الحواف
-    Gui, BorderTop:Destroy
-    Gui, BorderBottom:Destroy
-    Gui, BorderLeft:Destroy
-    Gui, BorderRight:Destroy
 }
 
 Exitapp

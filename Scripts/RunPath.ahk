@@ -27,20 +27,10 @@ ExitApp
 ; دوال المعالجة الذكية للمسارات
 ; =========================================================================
 
+#Include %A_ScriptDir%\FlxUtils.ahk
+
 GetTargetText() {
-    ; فحص ما إذا كان المستخدم يحدد نصاً حالياً على الشاشة
-    ClipSaved := ClipboardAll
-    Clipboard := ""
-    Send, ^c
-    ClipWait, 0.08
-    SelectedText := Clipboard
-    Clipboard := ClipSaved
-    
-    if (Trim(SelectedText) != "")
-        return SelectedText
-        
-    ; إذا لم يكن هناك نص محدد، نأخذ ما هو موجود في الحافظة
-    return Clipboard
+    return Flx_GrabSelection(0.15, true)
 }
 
 NormalizePath(str) {
@@ -139,44 +129,36 @@ ExecutePath(path) {
     ; فحص روابط الويب واختصارات shell
     if RegExMatch(path, "i)^(https?://|ftp://|shell:|mailto:)")
     {
-        try {
-            Run, %path%
-            return true
-        } catch {
-            return false
-        }
+        return Flx_RunAsStandardUser(path)
     }
     
     ; فحص المسارات المحلية (ملفات أو مجلدات)
     if FileExist(path)
     {
-        try {
-            Run, "%path%"
-            return true
-        } catch {
-            Run, %path%
-            return true
-        }
+        return Flx_RunAsStandardUser(path)
     }
     
     ; إذا كان المسار لملف غير موجود ولكن المجلد الأب موجود
     SplitPath, path,, parentDir
     if (parentDir != "" && FileExist(parentDir))
     {
-        try {
-            Run, "%parentDir%"
-            return true
-        }
+        return Flx_RunAsStandardUser(parentDir)
     }
     
     ; فحص البرامج والأوامر العامة المدمجة في الويندوز
+    ; الأمر المجرد يُنفَّذ مباشرة، أما الأمر المصحوب بوسائط فيتطلب تأكيداً صريحاً
     knownCommands := ["notepad", "calc", "cmd", "powershell", "regedit", "taskmgr", "explorer", "control", "ms-settings:"]
     for i, cmd in knownCommands {
-        if (path = cmd || InStr(path, cmd . " ") = 1) {
-            try {
-                Run, %path%
-                return true
+        if (path = cmd) {
+            return Flx_RunAsStandardUser(path)
+        }
+        if (InStr(path, cmd . " ") = 1) {
+            MsgBox, 4, تأكيد تنفيذ أمر, سيتم تنفيذ الأمر التالي المأخوذ من التحديد/الحافظة:`n`n%path%`n`nهل أنت متأكد؟
+            IfMsgBox, Yes
+            {
+                return Flx_RunAsStandardUser(path)
             }
+            return false
         }
     }
     
@@ -193,14 +175,14 @@ ShowWarning:
     StartY := A_ScreenHeight - BarHeight
     StartX := (A_ScreenWidth - BarWidth) // 2
 
-    Gui, WarningBar:+LastFound +AlwaysOnTop -Caption +ToolWindow
+    Gui, WarningBar:+LastFound +AlwaysOnTop -Caption +ToolWindow +HwndhWarnBar
     Gui, WarningBar:Color, %FlashColor%
     Gui, WarningBar:Show, x%StartX% y%StartY% w%BarWidth% h%BarHeight% NoActivate
 
     Loop, 15
     {
         Alpha := A_Index * 17
-        WinSet, Transparent, %Alpha%, ahk_class AutoHotkeyGUI
+        WinSet, Transparent, %Alpha%, ahk_id %hWarnBar%
         Sleep, 2
     }
 
@@ -209,9 +191,11 @@ ShowWarning:
     Loop, 15
     {
         Alpha := 255 - (A_Index * 17)
-        WinSet, Transparent, %Alpha%, ahk_class AutoHotkeyGUI
+        WinSet, Transparent, %Alpha%, ahk_id %hWarnBar%
         Sleep, 2
     }
 
     Gui, WarningBar:Destroy
 return
+
+#Include %A_ScriptDir%\Lib_DeElevate.ahk

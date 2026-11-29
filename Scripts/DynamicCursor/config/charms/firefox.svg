@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>Firefox</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#7C3AED"/>
+      <stop offset="100%" stop-color="#312E81"/>
+    </linearGradient>
+    <linearGradient id="gloss" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.0"/>
+    </linearGradient>
+  </defs>
+  <circle cx="32" cy="32" r="30" fill="url(#bg)"/>
+  <ellipse cx="32" cy="17" rx="20" ry="11" fill="url(#gloss)"/>
+  <defs>
+    <linearGradient id="ffFlame" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FDE047"/>
+      <stop offset="48%" stop-color="#FB923C"/>
+      <stop offset="100%" stop-color="#EF4444"/>
+    </linearGradient>
+  </defs>
+  <circle cx="32" cy="33" r="15.5" fill="#2563EB"/>
+  <path d="M47 26c-1.8-6.4-7.8-11-15-11-9.4 0-17 7.6-17 17s7.6 17 17 17c7.8 0 14.3-5.2 16.3-12.4-2.8 3.6-7.2 5.6-12 5.2-6.6-.6-11.6-6.2-11.2-12.8.3-5.2 3.8-9.2 8.6-10.3-2.6 2.6-3.2 6.6-1.4 9.8 1.6 2.8 4.8 4.2 8.0 3.4 3.4-.9 6.0-3.2 6.7-5.9z" fill="url(#ffFlame)"/>
+  <circle cx="32" cy="32" r="29.5" fill="none" stroke="#FDBA74" stroke-width="2.2" stroke-opacity="0.85"/>
+</svg>

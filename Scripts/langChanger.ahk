@@ -3,8 +3,10 @@
 ; so this script works regardless of file encoding (BOM, no-BOM, ANSI, etc.)
 
 ; --- تجميد مراقبي الحافظة مؤقتاً (Ditto, CopyQ, ClipboardFusion, etc.) ---
+global hSuspended := {}
+OnExit("ResumeClipMonitorsFn")
+
 ClipMonitors := ["Ditto.exe", "CopyQ.exe", "ClipboardFusion.exe", "1Clipboard.exe", "ClipAngel.exe"]
-hSuspended := {}
 for i, proc in ClipMonitors {
     Process, Exist, %proc%
     if (ErrorLevel) {
@@ -16,27 +18,35 @@ for i, proc in ClipMonitors {
     }
 }
 
+#Include %A_ScriptDir%\FlxUtils.ahk
+
+isConsole := Flx_IsConsoleWindow("A")
 ClipSaved := ClipboardAll
 Clipboard := ""
-Send, ^c
-Sleep, 100
+Flx_SendCopyShortcut("A")
+ClipWait, 0.25, 0
 SelectedText := Clipboard
 
 if (SelectedText = "")
 {
-    ; إذا لم يكن هناك نص محدد، قم بتحديد النص حتى البداية
-    Send, ^+{Home}
-    Sleep, 50
-    Clipboard := ""
-    Send, ^c
-    Sleep, 100
-    SelectedText := Clipboard
+    ; في الطرفيات لا نرسل ^+{Home} ولا نعيد محاولة النسخ
+    if (!isConsole)
+    {
+        Flx_ReleaseModifiers()
+        Send, ^+{Home}
+        Sleep, 50
+        Clipboard := ""
+        Send, ^c
+        ClipWait, 0.25, 0
+        SelectedText := Clipboard
+    }
 
-    ; إذا ظل فارغاً، تراجع وأرجع Ditto
+    ; إذا ظل فارغاً، تراجع وأرجع مراقبي الحافظة
     if (SelectedText = "")
     {
         Clipboard := ClipSaved
-        gosub, ResumeClipMonitors
+        ClipSaved := ""
+        ResumeClipMonitorsFn()
         ExitApp
     }
 }
@@ -144,20 +154,24 @@ Loop, Parse, SelectedText
 
 ; استرجاع الحافظة القديمة أولاً
 Clipboard := ClipSaved
+ClipSaved := ""
 Sleep, 50
 
 ; إعادة تشغيل مراقبي الحافظة
-gosub, ResumeClipMonitors
+ResumeClipMonitorsFn()
 
 ; كتابة النص مباشرة بدل استخدام اللصق عشان ما ينحفظ في الحافظة
+Flx_ReleaseModifiers()
+Sleep, 15
 SendInput, {Text}%NewText%
 ExitApp
 
-; --- Subroutine: إعادة تشغيل مراقبي الحافظة ---
-ResumeClipMonitors:
-for proc, hProc in hSuspended {
-    DllCall("ntdll\NtResumeProcess", "Ptr", hProc)
-    DllCall("CloseHandle", "Ptr", hProc)
+; --- استعادة مراقبي الحافظة عند أي خروج ---
+ResumeClipMonitorsFn(ExitReason := "", ExitCode := 0) {
+    global hSuspended
+    for proc, hProc in hSuspended {
+        DllCall("ntdll\NtResumeProcess", "Ptr", hProc)
+        DllCall("CloseHandle", "Ptr", hProc)
+    }
+    hSuspended := {}
 }
-hSuspended := {}
-return

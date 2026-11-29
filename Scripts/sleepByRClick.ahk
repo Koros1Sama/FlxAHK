@@ -12,12 +12,14 @@ return
 
 RButton::
 ToolTip
-DllCall("PowrProf\SetSuspendState", "int", 0, "int", 0, "int", 0)
-Sleep, 1000
+MsgBox, 4, تأكيد السكون, إدخال الجهاز في وضع السكون (Sleep)؟`n`nاضغط Yes للمتابعة أو No للإلغاء.
+IfMsgBox, Yes
+    DllCall("PowrProf\SetSuspendState", "int", 0, "int", 0, "int", 0)
 ExitApp
 
 Left::
 ToolTip
-DllCall("PowrProf\SetSuspendState", "int", 1, "int", 0, "int", 0)
-Sleep, 1000
+MsgBox, 4, تأكيد الإسبات, إسبات الجهاز (Hibernate)؟`n`nاضغط Yes للمتابعة أو No للإلغاء.
+IfMsgBox, Yes
+    DllCall("PowrProf\SetSuspendState", "int", 1, "int", 0, "int", 0)
 ExitApp

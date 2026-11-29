@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>Microsoft Teams</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#6264A7"/>
+      <stop offset="100%" stop-color="#3F417A"/>
+    </linearGradient>
+    <linearGradient id="gloss" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.0"/>
+    </linearGradient>
+  </defs>
+  <circle cx="32" cy="32" r="30" fill="url(#bg)"/>
+  <ellipse cx="32" cy="17" rx="20" ry="11" fill="url(#gloss)"/>
+  <circle cx="44" cy="21" r="4.5" fill="#A5B4FC"/>
+  <rect x="37" y="27" width="13" height="14" rx="4" fill="#818CF8"/>
+  <circle cx="34" cy="19" r="5.5" fill="#C7D2FE"/>
+  <rect x="15" y="22" width="22" height="22" rx="4.5" fill="#FFFFFF"/>
+  <rect x="20" y="27" width="12" height="3.2" rx="1.2" fill="#464775"/>
+  <rect x="24.4" y="29" width="3.2" height="11" rx="1.2" fill="#464775"/>
+  <circle cx="32" cy="32" r="29.5" fill="none" stroke="#C7D2FE" stroke-width="2.2" stroke-opacity="0.85"/>
+</svg>

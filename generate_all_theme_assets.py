@@ -335,7 +335,7 @@ def get_hotspot_for_role(folder_name, role_name, hx, hy, png_path=None):
 
 def generate_all():
     cursors_base_dir = r"D:\Mouse Cursors\Cursors"
-    dyn_themes_dir = r"C:\Users\KorosSama\Documents\GitHub\FlxAHK\Scripts\DynamicCursor\themes"
+    dyn_themes_dir = r"D:\Projects\Desktop\FlxAHK\Scripts\DynamicCursor\themes"
     os.makedirs(dyn_themes_dir, exist_ok=True)
 
     all_themes = [
@@ -435,5 +435,152 @@ def generate_all():
     except Exception as e:
         print("Note: Could not sync active theme config:", e)
 
+def _resolve_pack_files_smart(source_dir):
+    files = {}
+    infs = (glob.glob(os.path.join(source_dir, '*.inf')) +
+            glob.glob(os.path.join(source_dir, '.*.inf')) +
+            glob.glob(os.path.join(source_dir, '**', '*.inf'), recursive=True))
+    inf_dir = source_dir
+    strings = {}
+    if infs:
+        inf_path = infs[0]
+        for i in infs:
+            if 'windows' in i.lower():
+                inf_path = i
+                break
+        inf_dir = os.path.dirname(inf_path)
+        strings = parse_inf_strings(inf_path)
+
+    all_cur_files = []
+    for root, _dirs, fnames in os.walk(inf_dir):
+        for fn in fnames:
+            fl = fn.lower()
+            if fl.endswith('.cur') or fl.endswith('.ani') or fl.endswith('.png'):
+                all_cur_files.append((fl, os.path.join(root, fn)))
+
+    extra_aliases = {
+        'link': ['hand', 'select', 'finger', 'link'],
+        'pointer': ['arrow', 'normal', 'pointer', 'default', 'main'],
+        'text': ['beam', 'ibeam', 'text'],
+        'busy': ['busy', 'wait', 'loading', 'spin'],
+        'work': ['work', 'working', 'appstart', 'background'],
+        'alternate': ['alt', 'up', 'uparrow', 'alternate'],
+        'dgn1': ['nwse', 'dgn1', 'diag1', 'diagonal1'],
+        'dgn2': ['nesw', 'dgn2', 'diag2', 'diagonal2'],
+        'horz': ['horz', 'ew', 'sizewe', 'horiz'],
+        'vert': ['vert', 'ns', 'sizens'],
+        'move': ['move', 'all', 'sizeall'],
+        'unavail': ['unavail', 'no', 'block', 'deny', 'forbidden'],
+    }
+
+    for role_name, _ocr, keys in ROLE_MAP:
+        cur_file = None
+        for k in keys:
+            if k in strings and strings[k]:
+                cand = os.path.join(inf_dir, strings[k])
+                if os.path.exists(cand):
+                    cur_file = cand
+                    break
+        if not cur_file:
+            search_keys = keys + extra_aliases.get(role_name, [])
+            for fl, fpath in all_cur_files:
+                base = os.path.splitext(fl)[0]
+                if any(k in base for k in search_keys):
+                    cur_file = fpath
+                    break
+        if cur_file and os.path.exists(cur_file):
+            files[role_name] = cur_file
+        else:
+            files[role_name] = DEFAULT_WINDOWS_CURSORS.get(role_name)
+    return files
+
+def import_single_pack(source_path, pack_id, dyn_folder=None, preview_name=None):
+    import shutil
+    import zipfile
+    import re
+
+    cursors_base_dir = r"D:\Mouse Cursors\Cursors"
+    dyn_themes_dir = r"D:\Projects\Desktop\FlxAHK\Scripts\DynamicCursor\themes"
+    previews_dir = r"D:\Projects\Desktop\FlxAHK\Scripts\cursor_previews"
+    os.makedirs(cursors_base_dir, exist_ok=True)
+    os.makedirs(dyn_themes_dir, exist_ok=True)
+    os.makedirs(previews_dir, exist_ok=True)
+
+    safe_slug = re.sub(r'[^a-zA-Z0-9._-]+', '-', (dyn_folder or pack_id).strip()).strip('-') or 'custom-cursor'
+    if not preview_name:
+        preview_name = f"custom_{safe_slug}.png"
+
+    pack_dir = os.path.join(cursors_base_dir, pack_id)
+    src_norm = os.path.abspath(source_path)
+    if os.path.isfile(src_norm) and src_norm.lower().endswith('.zip'):
+        os.makedirs(pack_dir, exist_ok=True)
+        with zipfile.ZipFile(src_norm, 'r') as zf:
+            zf.extractall(pack_dir)
+        work_dir = pack_dir
+    elif os.path.isdir(src_norm):
+        if os.path.commonpath([src_norm, os.path.abspath(cursors_base_dir)]) != os.path.abspath(cursors_base_dir):
+            if os.path.exists(pack_dir):
+                shutil.rmtree(pack_dir, ignore_errors=True)
+            shutil.copytree(src_norm, pack_dir, dirs_exist_ok=True)
+            work_dir = pack_dir
+        else:
+            work_dir = src_norm
+    else:
+        raise FileNotFoundError(f"Source pack not found: {source_path}")
+
+    files = _resolve_pack_files_smart(work_dir)
+    target_dir = os.path.join(dyn_themes_dir, safe_slug)
+    os.makedirs(target_dir, exist_ok=True)
+
+    hotspots = {}
+    animations = {}
+    for role_name, _ocr, _ in ROLE_MAP:
+        src_cur = files.get(role_name) or DEFAULT_WINDOWS_CURSORS[role_name]
+        out_png = os.path.join(target_dir, f"{role_name}.png")
+        if src_cur.lower().endswith('.png'):
+            with Image.open(src_cur).convert('RGBA') as im:
+                fr = im.crop((0, 0, min(im.width, im.height), min(im.width, im.height))).resize((64, 64), Image.Resampling.LANCZOS)
+                fr.save(out_png)
+            hx, hy, delay, frames = 0, 0, 83, 1
+            ok = True
+        else:
+            ok, hx, hy, delay, frames = convert_cursor_to_spritesheet(src_cur, out_png, target_size=64)
+        if ok:
+            hx, hy = get_hotspot_for_role(safe_slug, role_name, hx, hy, out_png)
+            hotspots[role_name] = (hx, hy)
+            animations[role_name] = (delay, frames)
+
+    ini_path = os.path.join(target_dir, "theme.ini")
+    with open(ini_path, "w", encoding="utf-8") as f:
+        f.write("[Hotspots]\n")
+        for role_name, (hx, hy) in hotspots.items():
+            f.write(f"{role_name}X={hx}\n")
+            f.write(f"{role_name}Y={hy}\n")
+        f.write("\n[Animation]\n")
+        for role_name, (delay, frames) in animations.items():
+            f.write(f"{role_name}_delay={delay}\n")
+            f.write(f"{role_name}_frames={frames}\n")
+
+    ptr_png = os.path.join(target_dir, "pointer.png")
+    prev_out = os.path.join(previews_dir, preview_name)
+    if os.path.exists(ptr_png):
+        with Image.open(ptr_png).convert('RGBA') as im:
+            cell = min(im.width, im.height)
+            fr0 = im.crop((0, 0, cell, cell)).resize((48, 48), Image.Resampling.LANCZOS)
+            fr0.save(prev_out)
+
+    print(f"IMPORT_OK|{pack_id}|{safe_slug}|{preview_name}")
+
 if __name__ == "__main__":
-    generate_all()
+    import argparse
+    parser = argparse.ArgumentParser(description="DynamicCursor asset & hotspot generator")
+    parser.add_argument("--import-pack", help="Source cursor pack directory or .zip archive")
+    parser.add_argument("--id", help="Theme identifier / folder name under Cursors\\")
+    parser.add_argument("--dyn-folder", help="Target folder slug under DynamicCursor\\themes\\")
+    parser.add_argument("--preview", help="Preview filename inside cursor_previews\\")
+    args, _unknown = parser.parse_known_args()
+    if args.import_pack:
+        pack_id = args.id or os.path.splitext(os.path.basename(os.path.abspath(args.import_pack)))[0]
+        import_single_pack(args.import_pack, pack_id, args.dyn_folder, args.preview)
+    else:
+        generate_all()

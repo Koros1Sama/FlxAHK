@@ -1,10 +1,25 @@
-﻿#SingleInstance force
+﻿#SingleInstance Off
 #Persistent
 #NoEnv
+#MenuMaskKey vkE8      ; منع وميض/ضغطات Ctrl العرضية مع اختصارات Win/Alt في مدير المهام والطرفيات
+SendMode Input
 #UseHook On          ; لتحسين أداء الاختصارات المعقدة
 #InstallKeybdHook    ; لضمان تتبع المفاتيح بشكل جيد
 #Warn                ; لتتبع المتغيرات غير المعرفة والأخطاء المحتملة
+
+; الترقية التلقائية إلى مفسر UIAccess (إن وُجد) قبل فرض النسخة المفردة لتفادي خطأ UIPI عند النقر المزدوج
+if (!A_IsCompiled && !InStr(A_AhkPath, "_UIA") && !Flx_HasArg("/nouia")) {
+    _uiaExe := Flx_FindAhkExe(true)
+    if (_uiaExe != "" && InStr(_uiaExe, "_UIA")) {
+        _q := Chr(34)
+        Run, % _q _uiaExe _q " " _q A_ScriptFullPath _q " /nouia", %A_ScriptDir%, UseErrorLevel
+        if (ErrorLevel != "ERROR")
+            ExitApp
+    }
+}
+Flx_CloseOtherInstances()
 #Warn LocalSameAsGlobal, Off ; إخفاء تحذيرات المتغيرات المحلية اللي تتطابق مع جلوبال
+#Warn UseUnsetGlobal, Off     ; إخفاء تحذيرات المتغيرات العامة غير المعينة
 ;------------------ Global Settings ------------------
 iniFile := A_ScriptDir "\Flx_Settings.ini"
 scriptsDir := A_ScriptDir "\Scripts"
@@ -15,6 +30,10 @@ CustomHotkeys := {}
 AdvancedScripts := {}
 NoFlxHotkeys := {}
 HotkeyConditions := {} ; لتتبع شروط NoFlxHotkeys
+AdminHintShown := false
+ScriptOptions := {} ; خيارات كل سكربت (تشغيل كمسؤول / مجلد عمل) — قسم [ScriptOptions]
+ActivityLogFile := A_ScriptDir "\FlxActivity.log"
+global shellAppCache := "" ; سجل نشاط دائم (append-only) لا يُحذف تلقائيًا
 
 IniRead, monitoredFolders, %iniFile%, Settings, MonitoredFolders, F:\Anime,F:\Movies
 IniRead, monitoredFoldersWithSub, %iniFile%, Settings, MonitoredFoldersWithSub, F:\Anime
@@ -22,19 +41,28 @@ IniRead, excludedFolders, %iniFile%, Settings, ExcludedFolders, %A_Space%
 IniRead, processNames, %iniFile%, Settings, ProcessNames, telegram.exe
 IniRead, checkInterval, %iniFile%, Settings, CheckInterval, 1000
 IniRead, isSecureMode, %iniFile%, Settings, IsSecureMode, 0
+IniRead, showActivityNotifications, %iniFile%, Settings, ShowActivityNotifications, 0
 IniRead, baseHotkey, %iniFile%, HotkeySettings, BaseKey, SC056
 global baseHotkey
 
 InitSecureModeIndicator()
 
-; تسجيل مستقبِل WM_APP من الواجهة (FlxGUI.py) — يجب أن يكون هنا في قسم التنفيذ التلقائي
-; (كان موضوعًا سابقًا بعد return فلم يكن يُنفَّذ أبدًا)
+; تسجيل مستقبِل WM_APP من الواجهة (FlxGUI.py) مع السماح بها عبر حدود UIPI لـ UIAccess
+DllCall("user32\ChangeWindowMessageFilterEx", "Ptr", A_ScriptHwnd, "UInt", 0x8000, "UInt", 1, "Ptr", 0)
+DllCall("user32\ChangeWindowMessageFilter", "UInt", 0x8000, "UInt", 1)
 OnMessage(0x8000, "HandleFlxGUIReload")
 
 ; في النسخة المُجمَّعة يشير A_AhkPath إلى Flx.exe نفسه (تحقق تجريبيًا)،
 ; لذا نحل مسار مفسر AutoHotkey الحقيقي مرة واحدة عند الإقلاع
 global gAhkExe
 gAhkExe := ResolveAhkInterpreter()
+
+; تشغيل موسّع النصوص في الخلفية (يقرأ TextExpander.tsv ويتحدّث تلقائيًا)
+global gTextExpanderPID := 0
+global gAgyBadgePID := 0
+StartTextExpander()
+StartAntigravityBadge()
+OnExit("Flx_OnExit")
 
 ; التحقق من صلاحية baseHotkey
 if (!baseHotkey || baseHotkey = "ERROR") {
@@ -71,12 +99,6 @@ Loop, Parse, customKeys, `n
             continue
         }
         CustomHotkeys[fullKey] := action
-        baseKey := RegExReplace(key, "[+^!#]")
-        try {
-            Hotkey, % baseHotkey " & " . baseKey, ExecuteHotkey, On
-        } catch e {
-            MsgBox, 48, خطأ, فشل تعريف الاختصار عند التحميل: %baseHotkey% & %baseKey%`nالسبب: %e%
-        }
     }
 }
 
@@ -104,15 +126,10 @@ Loop, Parse, advScripts, `n
         if (AdvancedScripts.HasKey(fullKey)) {
             continue
         }
-        fullPath := A_ScriptDir "\" scriptPath
+        SplitScriptAndArgs(scriptPath, scriptRel, scriptArgs)
+        fullPath := ResolveAhkActionPath(scriptRel)
         if FileExist(fullPath) {
             AdvancedScripts[fullKey] := scriptPath
-            baseKey := RegExReplace(key, "[+^!#]")
-            try {
-                Hotkey, % baseHotkey " & " . baseKey, ExecuteHotkey, On
-            } catch e {
-                MsgBox, 48, خطأ, فشل تعريف السكربت المتقدم عند التحميل: %baseHotkey% & %baseKey%`nالسبب: %e%
-            }
         } else {
             MsgBox, 48, تحذير, ملف السكربت غير موجود: %scriptPath%
         }
@@ -155,16 +172,60 @@ Loop, Parse, noFlxKeys, `n
                 Hotkey, %key%, ExecuteNoFlxHotkeyConditional, On
                 Hotkey, IfWinActive  ; إعادة تعيين السياق
             } else {
+                Hotkey, IfWinActive
                 Hotkey, %key%, ExecuteNoFlxHotkeyConditional, On
             }
         } catch e {
+            Hotkey, IfWinActive
             MsgBox, 48, خطأ, فشل تعريف الاختصار بدون Flx عند التحميل: %key%`nالسبب: %e%
         }
     }
 }
 
+; تحميل خيارات السكربتات (تشغيل كمسؤول / مجلد عمل)
+IniRead, scriptOptLines, %iniFile%, ScriptOptions
+if (scriptOptLines != "ERROR" && scriptOptLines != "") {
+    Loop, Parse, scriptOptLines, `n
+    {
+        if (A_LoopField = "")
+            continue
+        eq := InStr(A_LoopField, "=")
+        if (eq > 1) {
+            optKey := SubStr(A_LoopField, 1, eq - 1)
+            optVal := SubStr(A_LoopField, eq + 1)
+            if (Trim(optKey) != "")
+                ScriptOptions[optKey] := optVal
+        }
+    }
+}
+
 ; إعادة تعريف الاختصارات بناءً على baseHotkey (بعد تحميل جميع البيانات من الإعدادات)
-ReloadHotkeys("")  ; استدعاء ReloadHotkeys بدون oldBaseHotkey لأنه التحميل الأولي
+ReloadHotkeys("")
+
+; تهيئة وتطبيق مؤشر الماوس المحفوظ تلقائياً عند إقلاع Flx
+cursorScript := A_ScriptDir "\Scripts\CursorSwitcher.ahk"
+if (FileExist(cursorScript) && gAhkExe != "") {
+    Run, "%gAhkExe%" "%cursorScript%" /init,, Hide UseErrorLevel
+}
+
+; البحث عن الاختصار المخصص للنافذة النشطة قبل السقوط للاختصار العام
+FindActiveWindowFullKey(dict, baseKey, preferredCond := "") {
+    if (preferredCond != "") {
+        directKey := baseKey . "|" . preferredCond
+        if (dict.HasKey(directKey))
+            return directKey
+    }
+    prefix := baseKey . "|"
+    prefixLen := StrLen(prefix)
+    for fullK in dict {
+        if (SubStr(fullK, 1, prefixLen) = prefix) {
+            cond := Trim(SubStr(fullK, prefixLen + 1))
+            if (cond != "" && WinActive(cond))
+                return fullK
+        }
+    }
+    return ""
+}
 
 ; تنفيذ الاختصارات بدون Flx مع التحقق من الشرط
 ExecuteNoFlxHotkeyConditional:
@@ -172,28 +233,24 @@ ExecuteNoFlxHotkeyConditional:
     keyPressed := A_ThisHotkey
     WinGet, activeExe, ProcessName, A
     currentWinCondition := activeExe ? "ahk_exe " . activeExe : ""
-    fullKeyWithCondition := keyPressed . (currentWinCondition ? "|" . currentWinCondition : "")
     fullKeyDefault := keyPressed
 
-    ; التحقق من الاختصار مع الشرط أو بدونه
-    if (NoFlxHotkeys.HasKey(fullKeyWithCondition)) {
-        action := NoFlxHotkeys[fullKeyWithCondition]
+    ; أولوية الشرط المخصص (ahk_exe أو عنوان/فئة نافذة) قبل العام
+    usedKey := FindActiveWindowFullKey(NoFlxHotkeys, keyPressed, currentWinCondition)
+    if (usedKey != "") {
+        action := NoFlxHotkeys[usedKey]
+        LogActivity(keyPressed, "noflx", action, currentWinCondition)
     } else if (NoFlxHotkeys.HasKey(fullKeyDefault)) {
+        usedKey := fullKeyDefault
         action := NoFlxHotkeys[fullKeyDefault]
+        LogActivity(keyPressed, "noflx", action, currentWinCondition)
     } else {
         ; إذا لم يكن هناك اختصار مطابق، نترك المفتاح يمر بشكل طبيعي
         return
     }
 
     ; تنفيذ الإجراء
-    if (RegExMatch(action, "\.ahk$")) {
-        fullPath := (InStr(action, "\") = 1 || InStr(action, ":") = 2) ? action : scriptsDir "\" action
-        if FileExist(fullPath) {
-            RunAhkScript(fullPath, NoFlxHotkeys.HasKey(fullKeyWithCondition) ? fullKeyWithCondition : fullKeyDefault)
-        } else {
-            MsgBox, 48, خطأ, ملف السكربت غير موجود: %fullPath%
-        }
-    } else {
+    if (!RunResolvedNoFlxAction(action, usedKey, true)) {
         ExecuteSingleAction(action)
     }
 return
@@ -204,6 +261,10 @@ return
 HandleFlxGUIReload(wParam, lParam, msg, hwnd) {
     if (wParam = 0x464C58) {
         SetTimer, DoFlxGUIReload, -50
+        return 1
+    }
+    if (wParam = 0x464C53) {
+        Suspend, % (lParam ? "On" : "Off")
         return 1
     }
 }
@@ -227,11 +288,17 @@ OpenFlxGUI:
     }
     guiPyFile := A_ScriptDir "\Scripts\FlxShow.py"
     if FileExist(guiPyFile) {
-        Run, pythonw.exe "%guiPyFile%", %A_ScriptDir%\Scripts, UseErrorLevel
-        if (ErrorLevel) {
-            Run, python.exe "%guiPyFile%", %A_ScriptDir%\Scripts, UseErrorLevel
+        pyW := Flx_FindPythonW()
+        if (pyW = "")
+            pyW := "pythonw.exe"
+        Run, "%pyW%" "%guiPyFile%", %A_ScriptDir%\Scripts, UseErrorLevel
+        if (ErrorLevel = "ERROR") {
+            pyC := Flx_FindPython()
+            if (pyC = "")
+                pyC := "python.exe"
+            Run, "%pyC%" "%guiPyFile%", %A_ScriptDir%\Scripts, UseErrorLevel
         }
-        if (ErrorLevel) {
+        if (ErrorLevel = "ERROR") {
             MsgBox, 48, خطأ, لم يتم العثور على Python لتشغيل الواجهة:`n%guiPyFile%
         }
     } else {
@@ -241,12 +308,14 @@ return
 
 ;------------------ Hotkeys ------------------
 
-; تعريف الاختصار الإضافي Ctrl+Win+= (يفتح الواجهة الحديثة)
+; تعريف الاختصار الإضافي Ctrl+Win+= (وكذلك Ctrl+Win+Shift+=) لفتح الواجهة الحديثة
+^#=::
 ^#+=::
 Gosub, OpenFlxGUI
 return
 
 ;------------------ Functions ------------------
+#Include %A_ScriptDir%\Scripts\FlxUtils.ahk
 
 OpenInteractiveMode:
     global baseHotkey
@@ -335,15 +404,18 @@ ExecuteFromMenu:
         ExecuteSingleAction(action)
     } else if (isFlx && AdvancedScripts.HasKey(fullKey)) {
         scriptPath := AdvancedScripts[fullKey]
-        fullPath := A_ScriptDir "\" scriptPath
+        SplitScriptAndArgs(scriptPath, scriptRel, extraArgs)
+        fullPath := ResolveAhkActionPath(scriptRel)
         if FileExist(fullPath) {
-            RunAhkScript(fullPath, fullKey)
+            RunAhkScript(fullPath, fullKey, extraArgs)
         } else {
             MsgBox, 48, خطأ, ملف السكربت غير موجود: %fullPath%
         }
     } else if (!isFlx && NoFlxHotkeys.HasKey(fullKey)) {
         action := NoFlxHotkeys[fullKey]
-        ExecuteSingleAction(action)
+        if (!RunResolvedNoFlxAction(action, fullKey, true)) {
+            ExecuteSingleAction(action)
+        }
     } else {
         MsgBox, 48, خطأ, الاختصار غير معرف: %fullKey%
     }
@@ -481,35 +553,181 @@ return
 ResolveAhkInterpreter() {
     if (!A_IsCompiled)
         return A_AhkPath
-    candidates := []
-    RegRead, installDir, HKLM\SOFTWARE\AutoHotkey, InstallDir
-    if (!ErrorLevel && installDir != "") {
-        installDir := RTrim(installDir, "\")
-        candidates.Push(installDir "\AutoHotkeyU64.exe")
-        candidates.Push(installDir "\AutoHotkeyU32.exe")
-        candidates.Push(installDir "\AutoHotkeyA32.exe")
-        candidates.Push(installDir "\AutoHotkey.exe")
-    }
-    candidates.Push(A_ProgramFiles "\AutoHotkey\AutoHotkeyU64.exe")
-    candidates.Push(A_ProgramFiles "\AutoHotkey\AutoHotkey.exe")
-    for index, candidate in candidates {
-        if FileExist(candidate)
-            return candidate
-    }
-    return ""  ; لا يوجد مفسر — النسخة المُجمَّعة وحدها لا تستطيع تشغيل ملفات ahk خارجية
+    return Flx_FindAhkExe(true)
 }
 
-RunAhkScript(fullPath, hk := "") {
-    global gAhkExe, scriptsDir
+SplitScriptAndArgs(rawSpec, ByRef scriptRel, ByRef extraArgs := "") {
+    rawSpec := Trim(rawSpec)
+    if (rawSpec = "" || RegExMatch(rawSpec, "i)^(?:run|send(?:input|play|event)?)(?=[\s,])")) {
+        scriptRel := rawSpec
+        extraArgs := ""
+        return false
+    }
+    if (RegExMatch(rawSpec, "i)^""?([^""]+?\.ahk)""?(?:\s+(.*))?$", m)) {
+        scriptRel := Trim(m1)
+        extraArgs := Trim(m2)
+        return true
+    }
+    scriptRel := rawSpec
+    extraArgs := ""
+    return false
+}
+
+ResolveAhkActionPath(scriptRel) {
+    global scriptsDir
+    if (InStr(scriptRel, "\") = 1 || InStr(scriptRel, ":") = 2)
+        return scriptRel
+    direct := A_ScriptDir "\" scriptRel
+    if (FileExist(direct))
+        return direct
+    return scriptsDir "\" scriptRel
+}
+
+RunResolvedNoFlxAction(action, hk := "", warnMissing := false) {
+    if (!SplitScriptAndArgs(action, scriptRel, extraArgs))
+        return false
+    fullPath := ResolveAhkActionPath(scriptRel)
+    if (FileExist(fullPath)) {
+        RunAhkScript(fullPath, hk, extraArgs)
+    } else if (warnMissing) {
+        MsgBox, 48, خطأ, ملف السكربت غير موجود: %fullPath%
+    }
+    return true
+}
+
+HasFlxBindingForBaseKey(targetBaseKey) {
+    global CustomHotkeys, AdvancedScripts
+    StringUpper, want, targetBaseKey
+    for existingKey in CustomHotkeys {
+        k := RegExReplace(StrSplit(existingKey, "|")[1], "[+^!#]")
+        StringUpper, kUp, k
+        if (kUp = want)
+            return true
+    }
+    for existingKey in AdvancedScripts {
+        k := RegExReplace(StrSplit(existingKey, "|")[1], "[+^!#]")
+        StringUpper, kUp, k
+        if (kUp = want)
+            return true
+    }
+    return false
+}
+
+RunAhkScript(fullPath, hk := "", extraArgs := "") {
+    global gAhkExe, scriptsDir, ScriptOptions, AdminHintShown
     if (gAhkExe = "") {
         MsgBox, 48, خطأ, لا يوجد تثبيت AutoHotkey على الجهاز لتشغيل ملفات السكربت الخارجية:`n(النسخة المُجمَّعة Flx.exe لا تشغّلها بنفسها)`n`n%fullPath%
         return
     }
-    SetWorkingDir, %scriptsDir%
-    Run, %gAhkExe% "%fullPath%" "%hk%", , UseErrorLevel
-    SetWorkingDir, %A_ScriptDir%
-    if (A_LastError) {
-        MsgBox, 48, خطأ, فشل تشغيل السكربت: %fullPath%`nخطأ: %A_LastError%
+    ; خيارات السكربت: تشغيل كمسؤول (*RunAs) ومجلد العمل
+    runAs := false
+    workDir := scriptsDir
+    if (ScriptOptions.HasKey(hk)) {
+        for i, part in StrSplit(ScriptOptions[hk], "|") {
+            if (part = "admin=1")
+                runAs := true
+            else if (InStr(part, "dir=") = 1 && StrLen(part) > 4)
+                workDir := SubStr(part, 5)
+        }
+    }
+    ; لا نستخدم *RunAs: كان يطلب UAC في كل ضغطة. السكربت يرث صلاحيات Flx
+    ; نفسها — ومن يحتاج صلاحيات فعلية يشغّل Flx.exe كمسؤول مرة واحدة.
+    if (runAs && !IsProcessElevated() && !AdminHintShown) {
+        AdminHintShown := true
+        TrayTip, FlxAHK, % "السكربت " hk " مضبوط على «مسؤول»، ولن يطلب UAC.`nلتشغيله بصلاحيات فعلية: شغّل Flx.exe كمسؤول.", 8
+    }
+    if (extraArgs != "")
+        Run, %gAhkExe% "%fullPath%" %extraArgs%, %workDir%, UseErrorLevel
+    else if (hk != "")
+        Run, %gAhkExe% "%fullPath%" "%hk%", %workDir%, UseErrorLevel
+    else
+        Run, %gAhkExe% "%fullPath%", %workDir%, UseErrorLevel
+    if (ErrorLevel = "ERROR") {
+        MsgBox, 48, خطأ, فشل تشغيل السكربت: %fullPath%`nرمز: %A_LastError%
+    }
+}
+
+IsProcessElevated() {
+    static TOKEN_QUERY := 0x0008, TokenElevation := 20
+    hProcess := DllCall("GetCurrentProcess", "Ptr")
+    hToken := 0
+    if !DllCall("OpenProcessToken", "Ptr", hProcess, "UInt", TOKEN_QUERY, "Ptr*", hToken)
+        return false
+    VarSetCapacity(elevated, 4, 0)
+    ok := DllCall("GetTokenInformation", "Ptr", hToken, "Int", TokenElevation, "Ptr", &elevated, "UInt", 4, "UInt*", returned)
+    DllCall("CloseHandle", "Ptr", hToken)
+    return ok && (elevated != 0)
+}
+
+Flx_CloseOtherInstances() {
+    prevDHW := A_DetectHiddenWindows
+    DetectHiddenWindows, On
+    WinGet, list, List, ahk_class AutoHotkey
+    Loop, %list% {
+        hwnd := list%A_Index%
+        if (hwnd = A_ScriptHwnd)
+            continue
+        WinGetTitle, t, ahk_id %hwnd%
+        if (InStr(t, "Flx.ahk") || InStr(t, "Flx.exe"))
+            WinClose, ahk_id %hwnd%
+    }
+    DetectHiddenWindows, %prevDHW%
+}
+
+Flx_OnExit(ExitReason, ExitCode) {
+    global gTextExpanderPID, gAgyBadgePID
+    if (ExitReason = "Reload")
+        return
+    prevDHW := A_DetectHiddenWindows
+    DetectHiddenWindows, On
+    if (gTextExpanderPID)
+        WinClose, ahk_pid %gTextExpanderPID%
+    if (gAgyBadgePID)
+        WinClose, ahk_pid %gAgyBadgePID%
+    WinGet, list, List, ahk_class AutoHotkey
+    Loop, %list% {
+        hwnd := list%A_Index%
+        WinGetTitle, t, ahk_id %hwnd%
+        if (InStr(t, "TextExpander.ahk") || InStr(t, "AntigravityBadge.ahk"))
+            WinClose, ahk_id %hwnd%
+    }
+    DetectHiddenWindows, %prevDHW%
+}
+
+StartAntigravityBadge() {
+    global gAhkExe, scriptsDir, gAgyBadgePID
+    if (gAhkExe = "")
+        return
+    badgeScript := scriptsDir . "\AntigravityBadge.ahk"
+    if !FileExist(badgeScript)
+        return
+    Run, %gAhkExe% "%badgeScript%", %scriptsDir%, UseErrorLevel, gAgyBadgePID
+}
+
+StartTextExpander() {
+    global gAhkExe, scriptsDir, gTextExpanderPID
+    if (gAhkExe = "")
+        return
+    teScript := scriptsDir . "\TextExpander.ahk"
+    if !FileExist(teScript)
+        return
+    Run, %gAhkExe% "%teScript%", %scriptsDir%, UseErrorLevel, gTextExpanderPID
+}
+
+; سجل النشاط الدائم — سطر لكل تنفيذ، بصيغة قابلة للتحليل لاحقًا:
+; time | key | kind | action [| window-condition]
+LogActivity(key, kind, action, winCondition := "") {
+    global ActivityLogFile, showActivityNotifications
+    FormatTime, _ts,, yyyy-MM-dd HH:mm:ss
+    _action := StrReplace(action, "`n", " ")
+    _action := StrReplace(_action, "`r", " ")
+    _line := _ts . " | " . key . " | " . kind . " | " . _action
+    if (winCondition != "")
+        _line .= " | " . winCondition
+    _line .= "`r`n"
+    FileAppend, %_line%, %ActivityLogFile%, UTF-8
+    if (showActivityNotifications = "1") {
+        TrayTip, FlxAHK, %key%`n%_action%, 2
     }
 }
 
@@ -537,14 +755,14 @@ ReloadHotkeys(oldBaseHotkey) {
         }
     }
     ; تعطيل الاختصارات الثابتة القديمة
-    try {
-        Hotkey, %oldBaseHotkey%, Off
-        Hotkey, % oldBaseHotkey " & D", Off
-        Hotkey, % oldBaseHotkey " & ,", Off
-        Hotkey, % oldBaseHotkey " & =", Off
-        Hotkey, % oldBaseHotkey " & X", Off
-    } catch e {
-        ; تجاهل الأخطاء
+    if (oldBaseHotkey != "") {
+        for _, suffix in ["", " & -", " & D", " & ,", " & =", " & c"] {
+            try {
+                Hotkey, % oldBaseHotkey . suffix, Off
+            } catch e {
+                ; تجاهل الأخطاء
+            }
+        }
     }
     ; تفعيل الاختصارات الجديدة لـ CustomHotkeys و AdvancedScripts
     for fullKey in CustomHotkeys {
@@ -567,16 +785,27 @@ ReloadHotkeys(oldBaseHotkey) {
             MsgBox, 48, خطأ, فشل تعريف السكربت المتقدم: %baseHotkey% & %baseKey%`nالسبب: %e%
         }
     }
-    ; تفعيل الاختصارات الثابتة الجديدة
+    ; تفعيل الاختصارات الثابتة الجديدة مع احترام أي ربط للمستخدم (ويتم الارتداد لها في ExecuteHotkey)
     try {
-    Hotkey, %baseHotkey%, BaseHotkeyLabel, On
-    Hotkey, % baseHotkey " & -", OpenInteractiveMode, On
-    Hotkey, % baseHotkey " & D", ToggleSecureMode, On
-    Hotkey, % baseHotkey " & ,", OpenSettings, On
-    Hotkey, % baseHotkey " & =", OpenFlxGUI, On
-} catch e {
-    MsgBox, 48, خطأ, فشل تعريف اختصارات Flx الأساسية:`nالسبب: %e%
-}
+        Hotkey, %baseHotkey%, BaseHotkeyLabel, On
+        if (!HasFlxBindingForBaseKey("-")) {
+            Hotkey, % baseHotkey " & -", OpenInteractiveMode, On
+        }
+        if (!HasFlxBindingForBaseKey("D")) {
+            Hotkey, % baseHotkey " & D", ToggleSecureMode, On
+        }
+        if (!HasFlxBindingForBaseKey(",")) {
+            Hotkey, % baseHotkey " & ,", OpenSettings, On
+        }
+        if (!HasFlxBindingForBaseKey("=") && !HasFlxBindingForBaseKey("VKBB")) {
+            Hotkey, % baseHotkey " & =", OpenFlxGUI, On
+        }
+        if (!HasFlxBindingForBaseKey("C")) {
+            Hotkey, % baseHotkey " & c", CycleCursorTheme, On
+        }
+    } catch e {
+        MsgBox, 48, خطأ, فشل تعريف اختصارات Flx الأساسية:`nالسبب: %e%
+    }
 }
 
 DetectKey:
@@ -1183,7 +1412,8 @@ OpenHotkeyManagerGUI:
         SplitKeyCond := StrSplit(fullKey, "|")
         key := StrReplace(SplitKeyCond[1], "VKBA", ";")
         winCondition := SplitKeyCond.Length() > 1 ? SplitKeyCond[2] : "غير محدد"
-        fullPath := (InStr(script, "\") = 1 || InStr(script, ":") = 2) ? script : scriptsDir "\" script
+        SplitScriptAndArgs(script, scriptRel, scriptArgs)
+        fullPath := ResolveAhkActionPath(scriptRel)
         displayScript := FileExist(fullPath) ? script : script . " (غير موجود)"
         LV_Add("", key, winCondition, displayScript, "متقدم (Flx)")
     }
@@ -1191,8 +1421,8 @@ OpenHotkeyManagerGUI:
         SplitKeyCond := StrSplit(fullKey, "|")
         key := StrReplace(SplitKeyCond[1], "VKBA", ";")
         winCondition := SplitKeyCond.Length() > 1 ? SplitKeyCond[2] : "غير محدد"
-        if (RegExMatch(action, "\.ahk$")) {
-            fullPath := (InStr(action, "\") = 1 || InStr(action, ":") = 2) ? action : scriptsDir "\" action
+        if (SplitScriptAndArgs(action, scriptRel, scriptArgs)) {
+            fullPath := ResolveAhkActionPath(scriptRel)
             displayAction := FileExist(fullPath) ? action : action . " (غير موجود)"
         } else {
             displayAction := action
@@ -1219,17 +1449,26 @@ ManageUnusedScripts:
 return
 
 GetUnusedScriptList() {
-    global AdvancedScripts, scriptsDir
+    global CustomHotkeys, AdvancedScripts, NoFlxHotkeys, scriptsDir
     usedScripts := {}
-    scriptList := ""
-    for fullKey, scriptPath in AdvancedScripts {
-        usedScripts[scriptPath] := true
+    for _, dictRef in [AdvancedScripts, NoFlxHotkeys, CustomHotkeys] {
+        for fullKey, action in dictRef {
+            if (SplitScriptAndArgs(action, scriptRel, _args) || dictRef = AdvancedScripts) {
+                SplitPath, scriptRel,,,, baseName
+                StringLower, baseLow, baseName
+                if (baseLow != "")
+                    usedScripts[baseLow] := true
+            }
+        }
     }
+    scriptList := ""
     Loop, Files, %scriptsDir%\*.ahk
     {
-        scriptPath := "Scripts\" A_LoopFileName
         SplitPath, A_LoopFileName,,,, scriptName
-        if (!usedScripts.HasKey(scriptPath)) {
+        StringLower, lowName, scriptName
+        if (lowName = "gdip" || lowName = "cybercapsule" || lowName = "flxutils" || lowName = "flxcapturefx" || lowName = "textexpander" || lowName = "enableflxuia")
+            continue
+        if (!usedScripts.HasKey(lowName)) {
             scriptList .= scriptName "|"
         }
     }
@@ -1341,7 +1580,8 @@ EditSelectedHotkey:
     } else {
         Gui, EditHotkey:Add, Text, x20 y110 w150 h25, السكربت:
         Gui, EditHotkey:Add, Edit, x180 y110 w300 h100 vNewAction c000000 Background424242 Multi, %actionOrScript%
-        fullPath := A_ScriptDir "\" actionOrScript
+        SplitScriptAndArgs(actionOrScript, scriptRel, _args)
+        fullPath := ResolveAhkActionPath(scriptRel)
         if FileExist(fullPath) {
             FileRead, scriptContent, %fullPath%
             GuiControl, EditHotkey:, NewAction, %scriptContent%
@@ -1449,9 +1689,11 @@ OpenScriptLocation:
     global AdvancedScripts, fullSelectedKey
     scriptPath := AdvancedScripts[fullSelectedKey]
     if (scriptPath != "") {
-        fullPath := A_ScriptDir "\" scriptPath
+        SplitScriptAndArgs(scriptPath, scriptRel, _args)
+        fullPath := ResolveAhkActionPath(scriptRel)
         SplitPath, fullPath,, dir
-        Run, explorer.exe "%dir%"
+        if (!Flx_ShellExecuteDeElevated("explorer.exe", """" . dir . """"))
+            Run, explorer.exe "%dir%"
     } else {
         MsgBox, 48, خطأ, لا يمكن العثور على موقع السكربت.
     }
@@ -1480,7 +1722,7 @@ SaveEditedHotkey:
                 return
         }
     }
-    if (InStr(type, "Flx")) {
+    if (InStr(type, "Flx") && !InStr(type, "NoFlx")) {
         if (InStr(type, "بسيط")) {
             DeleteHotkeyAction(fullSelectedKey)
             if (UseFlx) {
@@ -1685,10 +1927,12 @@ DeleteHotkeyAction(fullKey) {
     SplitKeyCond := StrSplit(fullKey, "|")
     key := SplitKeyCond[1]
     baseKey := RegExReplace(key, "[+^!#]")
-    try {
-        Hotkey, % baseHotkey " & " . baseKey, Off
-    } catch e {
-        ; تجاهل الأخطاء إذا لم يكن الاختصار معرفًا
+    if (!HasFlxBindingForBaseKey(baseKey)) {
+        try {
+            Hotkey, % baseHotkey " & " . baseKey, Off
+        } catch e {
+            ; تجاهل الأخطاء إذا لم يكن الاختصار معرفًا
+        }
     }
 }
 
@@ -1699,10 +1943,12 @@ DeleteAdvancedScript(fullKey) {
     SplitKeyCond := StrSplit(fullKey, "|")
     key := SplitKeyCond[1]
     baseKey := RegExReplace(key, "[+^!#]")
-    try {
-        Hotkey, % baseHotkey " & " . baseKey, Off
-    } catch e {
-        ; تجاهل الأخطاء
+    if (!HasFlxBindingForBaseKey(baseKey)) {
+        try {
+            Hotkey, % baseHotkey " & " . baseKey, Off
+        } catch e {
+            ; تجاهل الأخطاء
+        }
     }
 }
 
@@ -1711,17 +1957,24 @@ DeleteNoFlxHotkey(fullKey) {
     IniDelete, %iniFile%, NoFlx, %fullKey%
     SplitKeyCond := StrSplit(fullKey, "|")
     key := SplitKeyCond[1]
+    winCondition := SplitKeyCond.Length() > 1 ? SplitKeyCond[2] : ""
     NoFlxHotkeys.Delete(fullKey)
     if (HotkeyConditions.HasKey(key)) {
         HotkeyConditions[key].Delete(fullKey)
-        if (HotkeyConditions[key].Count() = 0) {
+        if (HotkeyConditions[key].Count() = 0)
             HotkeyConditions.Delete(key)
-            try {
-                Hotkey, %key%, Off
-            } catch e {
-                ; تجاهل الأخطاء إذا لم يكن الاختصار معرفًا
-            }
+    }
+    try {
+        if (winCondition != "") {
+            Hotkey, IfWinActive, %winCondition%
+            Hotkey, %key%, Off
+            Hotkey, IfWinActive
+        } else {
+            Hotkey, IfWinActive
+            Hotkey, %key%, Off
         }
+    } catch e {
+        Hotkey, IfWinActive
     }
 }
 
@@ -1818,11 +2071,11 @@ AddNoFlxHotkey(key, action, useCtrl := 0, useShift := 0, useAlt := 0, useWin := 
     fullKey := modifierPrefix . key . (winCondition ? "|" . winCondition : "")
     
     ; التحقق مما إذا كان الإجراء سكربتًا
-    if (InStr(action, "`n") || RegExMatch(action, "\.ahk$")) {
-        ; حالة السكربت الموجود مسبقًا (مسار ملف)
-        if (RegExMatch(action, "\.ahk$") && !InStr(action, "`n")) {
+    if (InStr(action, "`n") || SplitScriptAndArgs(action, scriptRel, scriptArgs)) {
+        ; حالة السكربت الموجود مسبقًا (مسار ملف مع أو بدون معاملات)
+        if (!InStr(action, "`n") && SplitScriptAndArgs(action, scriptRel, scriptArgs)) {
             ; تحديد المسار الكامل
-            fullScriptPath := (InStr(action, "\") = 1 || InStr(action, ":") = 2) ? action : scriptsDir "\" action
+            fullScriptPath := ResolveAhkActionPath(scriptRel)
             if (!FileExist(fullScriptPath)) {
                 MsgBox, 48, خطأ, ملف السكربت غير موجود: %fullScriptPath%
                 return
@@ -1862,8 +2115,21 @@ AddNoFlxHotkey(key, action, useCtrl := 0, useShift := 0, useAlt := 0, useWin := 
         ; التعامل مع استبدال السكربت القديم إذا كان موجودًا
         if (NoFlxHotkeys.HasKey(fullKey)) {
             oldAction := NoFlxHotkeys[fullKey]
-            if (RegExMatch(oldAction, "\.ahk$") && oldAction != scriptPath) {
-                FileDelete, % A_ScriptDir "\" oldAction
+            SplitScriptAndArgs(oldAction, oldRel, _oldArgs)
+            SplitScriptAndArgs(scriptPath, newRel, _newArgs)
+            if (oldRel != newRel && oldRel != "") {
+                oldResolved := ResolveAhkActionPath(oldRel)
+                stillUsed := false
+                for ek, ea in NoFlxHotkeys {
+                    if (ek != fullKey && SplitScriptAndArgs(ea, eRel, _ea) && ResolveAhkActionPath(eRel) = oldResolved)
+                        stillUsed := true
+                }
+                for ek, ea in AdvancedScripts {
+                    if (SplitScriptAndArgs(ea, eRel, _ea) && ResolveAhkActionPath(eRel) = oldResolved)
+                        stillUsed := true
+                }
+                if (!stillUsed && FileExist(oldResolved))
+                    FileDelete, %oldResolved%
             }
             IniDelete, %iniFile%, NoFlx, %fullKey%
         }
@@ -1894,9 +2160,11 @@ AddNoFlxHotkey(key, action, useCtrl := 0, useShift := 0, useAlt := 0, useWin := 
             Hotkey, % modifierPrefix . key, ExecuteNoFlxHotkeyConditional, On
             Hotkey, IfWinActive
         } else {
+            Hotkey, IfWinActive
             Hotkey, % modifierPrefix . key, ExecuteNoFlxHotkeyConditional, On
         }
     } catch e {
+        Hotkey, IfWinActive
         MsgBox, 48, خطأ, فشل تعريف الاختصار بدون Flx: %fullKey%`nالسبب: %e%
     }
 }
@@ -1912,72 +2180,88 @@ ExecuteHotkey:
     baseKey := modifierPrefix . keyPressed
     WinGet, activeExe, ProcessName, A
     currentWinCondition := activeExe ? "ahk_exe " . activeExe : ""
-    fullKeyWithCondition := baseKey . (currentWinCondition ? "|" . currentWinCondition : "")
     fullKeyDefault := baseKey
-    if (AdvancedScripts.HasKey(fullKeyWithCondition)) {
-        scriptPath := AdvancedScripts[fullKeyWithCondition]
-        fullPath := A_ScriptDir "\" scriptPath
+    ; الأولوية دائمًا للاختصار المخصص للنافذة النشطة (سكربت أو بسيط) قبل العام
+    advWinKey := FindActiveWindowFullKey(AdvancedScripts, baseKey, currentWinCondition)
+    simpleWinKey := (advWinKey != "") ? "" : FindActiveWindowFullKey(CustomHotkeys, baseKey, currentWinCondition)
+    if (advWinKey != "") {
+        scriptPath := AdvancedScripts[advWinKey]
+        SplitScriptAndArgs(scriptPath, scriptRel, extraArgs)
+        fullPath := ResolveAhkActionPath(scriptRel)
         if FileExist(fullPath) {
-            RunAhkScript(fullPath, fullKeyWithCondition)
+            LogActivity(baseHotkey " & " baseKey, "advanced", scriptPath, currentWinCondition)
+            RunAhkScript(fullPath, advWinKey, extraArgs)
         } else {
             MsgBox, 48, خطأ, ملف السكربت غير موجود: %fullPath%
         }
+    }
+    else if (simpleWinKey != "") {
+        action := CustomHotkeys[simpleWinKey]
+        LogActivity(baseHotkey " & " baseKey, "simple", action, currentWinCondition)
+        ExecuteSingleAction(action)
     }
     else if (AdvancedScripts.HasKey(fullKeyDefault)) {
         scriptPath := AdvancedScripts[fullKeyDefault]
-        fullPath := A_ScriptDir "\" scriptPath
+        SplitScriptAndArgs(scriptPath, scriptRel, extraArgs)
+        fullPath := ResolveAhkActionPath(scriptRel)
         if FileExist(fullPath) {
-            RunAhkScript(fullPath, fullKeyDefault)
+            LogActivity(baseHotkey " & " baseKey, "advanced", scriptPath, currentWinCondition)
+            RunAhkScript(fullPath, fullKeyDefault, extraArgs)
         } else {
             MsgBox, 48, خطأ, ملف السكربت غير موجود: %fullPath%
         }
     }
-    else if (CustomHotkeys.HasKey(fullKeyWithCondition)) {
-        action := CustomHotkeys[fullKeyWithCondition]
-        ExecuteSingleAction(action)
-    }
     else if (CustomHotkeys.HasKey(fullKeyDefault)) {
         action := CustomHotkeys[fullKeyDefault]
+        LogActivity(baseHotkey " & " baseKey, "simple", action, currentWinCondition)
         ExecuteSingleAction(action)
     }
-return
-
-ExecuteNoFlxHotkey:
-    global NoFlxHotkeys
-    keyPressed := A_ThisHotkey
-    WinGet, activeExe, ProcessName, A
-    currentWinCondition := activeExe ? "ahk_exe " . activeExe : ""
-    fullKeyWithCondition := keyPressed . (currentWinCondition ? "|" . currentWinCondition : "")
-    fullKeyDefault := keyPressed
-    if (NoFlxHotkeys.HasKey(fullKeyWithCondition)) {
-        action := NoFlxHotkeys[fullKeyWithCondition]
-        ExecuteSingleAction(action)
-    }
-    else if (NoFlxHotkeys.HasKey(fullKeyDefault)) {
-        action := NoFlxHotkeys[fullKeyDefault]
-        ExecuteSingleAction(action)
+    else if (modifierPrefix = "") {
+        ; ارتداد للوظائف المدمجة عند وجود اختصارات معدّلة/مشروطة على نفس المفتاح
+        if (keyPressed = "-")
+            Gosub, OpenInteractiveMode
+        else if (keyPressed = "D")
+            ToggleSecureMode()
+        else if (keyPressed = ",")
+            OpenSettings()
+        else if (keyPressed = "=" || keyPressed = "VKBB")
+            Gosub, OpenFlxGUI
+        else if (keyPressed = "C")
+            Gosub, CycleCursorTheme
     }
 return
 
 ExecuteSingleAction(action) {
     action := Trim(action)
-    if (InStr(action, "Run ") = 1) {
-        command := Trim(SubStr(action, 5))
-        if (InStr(FileExist(command), "D")) {  ; مجلد فعلي (فحص SplitPath السابق لم يكن يكتشفه)
-            Run, explorer.exe "%command%", , UseErrorLevel
-            if (A_LastError) {
-                MsgBox, 48, خطأ, فشل فتح المجلد: %command%`nخطأ: %A_LastError%
+    if (RegExMatch(action, "i)^Run(?:[\s,]+)(.+)$", mRun)) {
+        command := Trim(mRun1)
+        targetPath := command
+        if (SubStr(command, 1, 1) = """") {
+            qPos := InStr(command, """", false, 2)
+            if (qPos > 2)
+                targetPath := SubStr(command, 2, qPos - 2)
+        } else if (RegExMatch(command, "i)^(.+?\.(?:exe|bat|cmd|lnk|msc|ahk))(?:\s|$)", mExe)) {
+            targetPath := mExe1
+        }
+        targetPath := StrReplace(Trim(targetPath, " `t"""), "/", "\")
+
+        if (InStr(FileExist(targetPath), "D")) {
+            if (!Flx_ShellExecuteDeElevated("explorer.exe", """" . targetPath . """")) {
+                Run, explorer.exe "%targetPath%", , UseErrorLevel
+                if (ErrorLevel = "ERROR") {
+                    MsgBox, 48, خطأ, فشل فتح المجلد: %targetPath%`nرمز: %A_LastError%
+                }
             }
             return
         }
 
         ; الحصول على المسار الكامل للتطبيق
-        fullPath := command
+        fullPath := targetPath
 
-        ; التحقق من النافذة المركزة فقط
-        WinGet, activeFullPath, ProcessPath, A  ; المسار الكامل للنافذة النشطة
+        ; التحقق من النافذة المركزة فقط (مع تطبيع الاقتباس/الشرطة المائلة)
+        WinGet, activeFullPath, ProcessPath, A
         WinGet, activeID, ID, A
-        if (activeFullPath = fullPath) {  ; إذا كانت النافذة المركزة هي التطبيق المطلوب
+        if (fullPath != "" && activeFullPath = fullPath) {
             WinMinimize, ahk_id %activeID%
             return
         }
@@ -1986,47 +2270,63 @@ ExecuteSingleAction(action) {
         WinGet, processList, List
         found := false
         targetID := ""
-        Loop, %processList% {
-            thisID := processList%A_Index%
-            WinGet, thisPath, ProcessPath, ahk_id %thisID%
-            if (thisPath = fullPath) {  ; إذا تطابق المسار الكامل
-                found := true
-                targetID := thisID
-                break  ; نوقف البحث بمجرد العثور على النافذة
+        if (fullPath != "") {
+            Loop, %processList% {
+                thisID := processList%A_Index%
+                WinGet, thisPath, ProcessPath, ahk_id %thisID%
+                if (thisPath = fullPath) {
+                    found := true
+                    targetID := thisID
+                    break
+                }
             }
         }
 
-        if (found) {  ; إذا وجدنا النافذة ولكنها ليست مركزة
+        if (found) {
             WinGet, thisState, MinMax, ahk_id %targetID%
-            if (thisState = -1) {  ; إذا كانت مصغرة
+            if (thisState = -1) {
                 WinRestore, ahk_id %targetID%
             }
-            WinActivate, ahk_id %targetID%  ; نركز على النافذة
-        } else {  ; إذا لم يتم العثور على النافذة، نشغل التطبيق
-            Run, %command%, , UseErrorLevel
-            if (A_LastError) {
-                MsgBox, 48, خطأ, فشل تشغيل: %command%`nخطأ: %A_LastError%
+            WinActivate, ahk_id %targetID%
+        } else if (RegExMatch(targetPath, "i)\.ahk$") && FileExist(targetPath) && gAhkExe != "") {
+            _extraArgs := ""
+            if (RegExMatch(command, "i)^(?:""[^""]+""|\S+?\.ahk)\s+(.*)$", _mArg))
+                _extraArgs := " " . Trim(_mArg1)
+            Run, "%gAhkExe%" "%targetPath%"%_extraArgs%, , UseErrorLevel
+            if (ErrorLevel = "ERROR") {
+                MsgBox, 48, خطأ, فشل تشغيل السكربت: %targetPath%`nرمز: %A_LastError%
+            }
+        } else {
+            if (!Flx_RunAsStandardUser(command)) {
+                MsgBox, 48, خطأ, فشل تشغيل: %command%`nرمز: %A_LastError%
             }
         }
-    } else if (InStr(action, "Send ") = 1) {
-        command := Trim(SubStr(action, 6))
+    } else if (RegExMatch(action, "i)^Send(?:[\s,]+)(.+)$", mSend)) {
+        command := Trim(mSend1)
         Send, %command%
     } else if (InStr(action, "WinMinimize") = 1) {
-        WinMinimize, A
+        if (!IsShellDesktopOrTaskbar("A"))
+            WinMinimize, A
     } else if (InStr(action, "WinMaximize") = 1) {
-        WinMaximize, A
+        if (!IsShellDesktopOrTaskbar("A"))
+            WinMaximize, A
     } else if (InStr(action, "WinClose") = 1) {
-        WinClose, A
+        if (!IsShellDesktopOrTaskbar("A"))
+            WinClose, A
     } else {
         try {
-            Run, %action%, , UseErrorLevel
-            if (A_LastError) {
-                MsgBox, 48, خطأ, فشل تنفيذ الأمر: %action%`nخطأ: %A_LastError%
+            if (!Flx_RunAsStandardUser(action)) {
+                MsgBox, 48, خطأ, فشل تنفيذ الأمر: %action%`nرمز: %A_LastError%
             }
         } catch e {
             MsgBox, 48, خطأ, الأمر غير مدعوم أو غير صالح: %action%`nالسبب: %e%
         }
     }
+}
+
+IsShellDesktopOrTaskbar(winTitle := "A") {
+    WinGetClass, activeClass, %winTitle%
+    return (activeClass = "Progman" || activeClass = "WorkerW" || activeClass = "Shell_TrayWnd" || activeClass = "Shell_SecondaryTrayWnd")
 }
 
 ;------------------ Additional Hotkeys and Functions ------------------
@@ -2040,6 +2340,9 @@ ToggleSecureMode() {
         Gui, SecureModeIndicator:Show, NoActivate
         processList := StrSplit(processNames, ",")
         for index, proc in processList {
+            proc := Trim(proc)
+            if (proc = "")
+                continue
             Process, Exist, %proc%
             if (ErrorLevel) {
                 Process, Close, %proc%
@@ -2058,6 +2361,9 @@ CheckSecureMode:
     if (isSecureMode) {
         processList := StrSplit(processNames, ",")
         for index, proc in processList {
+            proc := Trim(proc)
+            if (proc = "")
+                continue
             Process, Exist, %proc%
             if (ErrorLevel) {
                 Process, Close, %proc%
@@ -2068,26 +2374,38 @@ CheckSecureMode:
 return
 
 CloseMonitoredFolders() {
-    global monitoredFolders, monitoredFoldersWithSub, excludedFolders
-    shell := ComObjCreate("Shell.Application")
+    global monitoredFolders, monitoredFoldersWithSub, excludedFolders, shellAppCache
+    ; نُخزّن كائن Shell ونعيد استخدامه بدل إنشائه في كل دورة فحص (توفير موارد)
+    try {
+        if !IsObject(shellAppCache)
+            shellAppCache := ComObjCreate("Shell.Application")
+        windows := shellAppCache.Windows
+    } catch {
+        shellAppCache := ""
+        return
+    }
     folderList := StrSplit(monitoredFolders, ",")
     folderListWithSub := StrSplit(monitoredFoldersWithSub, ",")
     excludedList := StrSplit(excludedFolders, ",")
 
-    for window in shell.Windows {
+    for window in windows {
         try {
             windowFolder := window.document.Folder.Self.Path
         } catch {
             continue
         }
         currentFolder := Trim(windowFolder, " `t`r`n\\")
+        if (currentFolder = "")
+            continue
         StringLower, currentFolder, currentFolder
 
-        ; التحقق من المجلدات المستثناة
+        ; التحقق من المجلدات المستثناة (مع مطابقة حدود المجلد ومنع المطابقة الفارغة)
         for index, excluded in excludedList {
             excluded := Trim(excluded, " `t`r`n\\")
+            if (excluded = "")
+                continue
             StringLower, excluded, excluded
-            if (InStr(currentFolder, excluded) = 1) {
+            if (currentFolder = excluded || InStr(currentFolder, excluded "\") = 1) {
                 continue 2 ; تخطي هذه النافذة إذا كانت في مجلد مستثنى
             }
         }
@@ -2095,10 +2413,11 @@ CloseMonitoredFolders() {
         ; التحقق من المجلدات المراقبة بدون تفرعات
         for index, folder in folderList {
             targetFolder := Trim(folder, " `t`r`n\\")
+            if (targetFolder = "")
+                continue
             StringLower, targetFolder, targetFolder
             if (currentFolder = targetFolder) {
                 window.Quit()
-                Sleep, 100
                 break
             }
         }
@@ -2106,10 +2425,11 @@ CloseMonitoredFolders() {
         ; التحقق من المجلدات المراقبة مع تفرعاتها
         for index, folder in folderListWithSub {
             targetFolder := Trim(folder, " `t`r`n\\")
+            if (targetFolder = "")
+                continue
             StringLower, targetFolder, targetFolder
-            if (InStr(currentFolder, targetFolder) = 1) {
+            if (currentFolder = targetFolder || InStr(currentFolder, targetFolder "\") = 1) {
                 window.Quit()
-                Sleep, 100
                 break
             }
         }
@@ -2117,7 +2437,7 @@ CloseMonitoredFolders() {
 }
 
 OpenSettings() {
-    global monitoredFolders, monitoredFoldersWithSub, processNames, checkInterval
+    global monitoredFolders, monitoredFoldersWithSub, excludedFolders, processNames, checkInterval
     Gui, GuiSettings:Destroy
     Gui, GuiSettings:Color, 2D2D2D
     Gui, GuiSettings:Font, cFFFFFF s10, Segoe UI
@@ -2241,8 +2561,25 @@ BaseHotkeyLabel:
     if (active_class = "Progman" || active_class = "WorkerW") {
         Gosub, PressN
     } else {
-        Gosub, OpenInteractiveMode
+        IniRead, _flxTapCycle, %iniFile%, HotkeySettings, StandaloneFlxTapCycle, 1
+        if (_flxTapCycle = 1) {
+            Gosub, CycleCursorTheme
+        } else {
+            Gosub, OpenInteractiveMode
+        }
     }
 return
+
 PressN:
     send, ^+!n
+return
+
+CycleCursorTheme:
+    cursorScript := A_ScriptDir "\Scripts\CursorSwitcher.ahk"
+    if (FileExist(cursorScript) && gAhkExe != "") {
+        Run, "%gAhkExe%" "%cursorScript%" /cycle,, Hide UseErrorLevel
+    }
+return
+
+#Include %A_ScriptDir%\Scripts\Lib_DeElevate.ahk
+

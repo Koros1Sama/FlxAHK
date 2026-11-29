@@ -1,27 +1,41 @@
-﻿#SingleInstance Force
+﻿#SingleInstance Off
 SetWorkingDir %A_ScriptDir%
 
 ; مسار VLC
 VLCPath := "C:\Program Files (x86)\VideoLAN\VLC\vlc.exe"
-HistoryFile := A_ScriptDir "\VlcHistory.ini"
-
-; الحصول على المسار (ملف أو مجلد)
-TargetPath := GetPathFromClipboard()
-if (TargetPath = "" || !FileExist(TargetPath)) {
-    TargetPath := GetActiveExplorerPath()
+if !FileExist(VLCPath)
+    VLCPath := "C:\Program Files\VideoLAN\VLC\vlc.exe"
+if !FileExist(VLCPath) {
+    MsgBox, 48, خطأ, لم يتم العثور على مشغل VLC!
+    ExitApp
 }
-; التحقق إذا كان المسار هو سطح المكتب أو لم يتم تحديد شيء
-if (TargetPath = "" || TargetPath = A_Desktop || TargetPath = A_DesktopCommon || InStr(TargetPath, "Desktop")) {
+HistoryFile := A_ScriptDir "\VlcHistory.ini"
+PlaylistFile := ""
+OnExit, Cleanup
+
+; أولاً: إذا مُرِّر مجلد عبر الوسيطة (من واجهة متابعة الأنمي) نستخدمه مباشرة
+TargetPath := ""
+if (A_Args.Length() >= 1 && FileExist(A_Args[1])) {
+    FileGetAttrib, _passedAttr, % A_Args[1]
+    if InStr(_passedAttr, "D")
+        TargetPath := A_Args[1]
+}
+
+; وإلا: الحصول على المسار (ملف أو مجلد) من الحافظة أو مستكشف الملفات
+if (TargetPath = "") {
+    TargetPath := GetPathFromClipboard()
+    if (TargetPath = "" || !FileExist(TargetPath)) {
+        TargetPath := GetActiveExplorerPath()
+    }
+}
+; التحقق إذا كان المسار هو سطح المكتب نفسه أو لم يتم تحديد شيء
+TargetPath := RTrim(TargetPath, "\")
+if (TargetPath = "" || TargetPath = RTrim(A_Desktop, "\") || TargetPath = RTrim(A_DesktopCommon, "\")) {
     IniRead, LastActiveFolder, %HistoryFile%, Global, LastActiveFolder, %A_Space%
     
     if (LastActiveFolder != "" && FileExist(LastActiveFolder)) {
-        ; إذا كان مشغل VLC مفتوحاً بالفعل، يتغير السلوك ليقوم بفتح المجلد بدلاً من التشغيل
-        if WinExist("ahk_exe vlc.exe") {
-            Run, "%LastActiveFolder%"
-            ExitApp
-        } else {
-            TargetPath := LastActiveFolder
-        }
+        ; نعتمد دائماً على النسخة الخاصة بنا، فلا دخل لأي نافذة VLC أخرى
+        TargetPath := LastActiveFolder
     } else {
         MsgBox, لم يتم العثور على سجل لأنمي سابق لفتحه من سطح المكتب!
         ExitApp
@@ -35,6 +49,12 @@ IniWrite, %FolderPath%, %HistoryFile%, Global, LastActiveFolder
 ; قراءة آخر ملف تم تشغيله (إن وجد) من الذاكرة
 IniRead, LastPlayed, %HistoryFile%, Folders, %FolderPath%, %A_Space%
 
+; إذا مُرِّر اسم ملف معين كبداية تشغيل (من واجهة متابعة الأنمي) نستخدمه مباشرة
+PassedStartFile := (A_Args.Length() >= 2 && A_Args[2] != "") ? A_Args[2] : ""
+if (PassedStartFile != "") {
+    LastPlayed := PassedStartFile
+}
+
 ; جلب كل ملفات الفيديو في المجلد
 FileList := ""
 VideoExts := "mp4,mkv,avi,rmvb,flv,webm,wmv,mov"
@@ -46,7 +66,7 @@ Loop, Files, %FolderPath%\*.*, F
     }
 }
 
-; إذا لم توجد ملفات فيديو، نبحث عن مجلد فرعي وحيد (لحل مشكلة بعض الأنميات التي تأتي داخل مجلد إضافي)
+; إذا لم توجد ملفات فيديو، نبحث في مجلد فرعي وحيد أو بشكل متفرع في مجلدات المواسم المتعددة
 if (FileList = "") {
     SubFolderCount := 0
     SingleSubFolder := ""
@@ -59,13 +79,23 @@ if (FileList = "") {
     if (SubFolderCount == 1) {
         FolderPath := SingleSubFolder
         IniWrite, %FolderPath%, %HistoryFile%, Global, LastActiveFolder
-        IniRead, LastPlayed, %HistoryFile%, Folders, %FolderPath%, %A_Space%
+        if (PassedStartFile = "")
+            IniRead, LastPlayed, %HistoryFile%, Folders, %FolderPath%, %A_Space%
         
         Loop, Files, %FolderPath%\*.*, F
         {
             if A_LoopFileExt in %VideoExts%
             {
                 FileList .= A_LoopFileName "`n"
+            }
+        }
+    } else if (SubFolderCount > 1) {
+        Loop, Files, %FolderPath%\*.*, FR
+        {
+            if A_LoopFileExt in %VideoExts%
+            {
+                relPath := SubStr(A_LoopFileFullPath, StrLen(FolderPath) + 2)
+                FileList .= relPath "`n"
             }
         }
     }
@@ -110,84 +140,110 @@ Loop % MaxIndex {
 ; البحث عن رقم (Index) آخر حلقة
 StartIndex := 1
 for index, file in VideoFiles {
-    if (file = LastPlayed) {
+    SplitPath, file, _baseName
+    if (file = LastPlayed || _baseName = LastPlayed) {
         StartIndex := index
         break
     }
 }
 
-; بناء قائمة الملفات لتمريرها عبر سطر الأوامر مباشرة (للحفاظ على خاصية استكمال التشغيل النيتف في VLC)
+; بناء ترتيب التشغيل ابتداءً من نقطة التوقف ثم الالتفاف للبداية
+OrderedFiles := []
+Loop % FileCount - StartIndex + 1
+    OrderedFiles.Push(VideoFiles[StartIndex + A_Index - 1])
+Loop % StartIndex - 1
+    OrderedFiles.Push(VideoFiles[A_Index])
+
+; بناء سطر الأوامر بأسماء نسبية (من داخل مجلد الحلقات) لتقليل طوله
 CommandLineArgs := ""
+for i, f in OrderedFiles
+    CommandLineArgs .= """" f """ "
 
-; كتابة الملفات ابتداءً من نقطة التوقف وحتى النهاية
-Loop % FileCount - StartIndex + 1 {
-    currentIndex := StartIndex + A_Index - 1
-    fileName := VideoFiles[currentIndex]
-    CommandLineArgs .= """" fileName """ "
+; الحماية من حد طول سطر الأوامر في ويندوز (~32767 حرفاً): عند تجاوزه نحول إلى ملف قائمة مؤقت بنفس الترتيب
+RunArgs := CommandLineArgs
+if (StrLen(CommandLineArgs) > 30000) {
+    PlaylistFile := A_Temp "\FlxVlcPlaylist_" A_ScriptPID ".m3u"
+    m3uContent := "#EXTM3U`n"
+    for i, f in OrderedFiles
+        m3uContent .= FolderPath "\" f "`n"
+    FileDelete, %PlaylistFile%
+    FileAppend, %m3uContent%, %PlaylistFile%, UTF-8
+    RunArgs := """" PlaylistFile """"
 }
 
-; كتابة الملفات القديمة من البداية لتكتمل الدائرة
-Loop % StartIndex - 1 {
-    fileName := VideoFiles[A_Index]
-    CommandLineArgs .= """" fileName """ "
+; تشغيل VLC: --no-one-instance يفتح نسخة مستقلة تماماً لهذا السكربت حتى لا تتداخل مع أي VLC آخر
+; و$u لإجبار عرض اسم الملف الصافي في العنوان (تُستعمل لمطابقة السجل)
+Run, "%VLCPath%" --no-one-instance --input-title-format="$u" %RunArgs%, %FolderPath%, , VLCPid
+
+if (VLCPid = "") {
+    ExitApp
 }
 
-; تشغيل VLC من داخل مجلد الحلقات لتقليل طول سطر الأوامر (لتجاوز حد ويندوز 8191 حرف)
-; مع إجبار النافذة على عرض اسم الملف الصافي ($u) لتفادي الميتاداتا التالفة
-Run, "%VLCPath%" --input-title-format="$u" %CommandLineArgs%, %FolderPath%
-
-; الانتظار حتى تظهر نافذة VLC
-WinWait, ahk_exe vlc.exe, , 10
+; الانتظار حتى تظهر نافذة النسخة التي شغّلناها نحن فقط (عبر الـ PID)
+WinWait, ahk_pid %VLCPid%, , 15
 if (ErrorLevel) {
     ExitApp
 }
 
-; حلقة المراقبة في الخلفية
+; حلقة مراقبة خفيفة: نراقب نسختنا فقط عبر الـ PID، ونتوقف فوراً عند إغلاقها
+; ولا نشغل مطابقة أسماء الملفات إلا عند تغيّر عنوان النافذة (لتوفير المعالج والطاقة)
+LastTitle := ""
 Loop {
-    if !WinExist("ahk_exe vlc.exe") {
-        ExitApp
+    ; التوقف فوراً عند إغلاق نسختنا دون أي انتظار زائد
+    if !WinExist("ahk_pid " VLCPid) {
+        break
     }
     
-    TitleFound := ""
-    WinGet, idList, List, ahk_exe vlc.exe
-    Loop % idList {
-        this_id := idList%A_Index%
-        WinGetTitle, this_title, ahk_id %this_id%
-        if (this_title != "" && this_title != "VLC media player" && this_title != "مشغّل الوسائط VLC" && !InStr(this_title, "Direct3D")) {
-            TitleFound := this_title
-            break
-        }
+    WinGetTitle, this_title, ahk_pid %VLCPid%
+    
+    ; تجاهل عناوين VLC العامة أو الفارغة
+    if (this_title = "" || this_title = "VLC media player" || this_title = "مشغّل الوسائط VLC" || InStr(this_title, "Direct3D")) {
+        Sleep, 3000
+        continue
     }
     
-    if (TitleFound != "") {
-        TitleFound := StrReplace(TitleFound, "%20", " ") ; تحويل المسافات المشفرة إلى مسافات عادية
-        
-        for index, file in VideoFilesByLength {
-            if InStr(TitleFound, file) {
-                IniWrite, %file%, %HistoryFile%, Folders, %FolderPath%
-                
-                ; تنظيف السجل إذا تجاوز 50 مجلد (حذف أقدم مدخل من أعلى القائمة)
-                IniRead, AllFolders, %HistoryFile%, Folders
-                StrReplace(AllFolders, "`n", "`n", FolderCount)
-                if (FolderCount >= 50) {
-                    Loop, Parse, AllFolders, `n
-                    {
-                        if (A_Index == 1) {
-                            StringSplit, KeyPair, A_LoopField, =
-                            IniDelete, %HistoryFile%, Folders, %KeyPair1%
-                            break
-                        }
+    ; إن لم يتغيّر العنوان فلا داعي لأي معالجة إضافية
+    if (this_title = LastTitle) {
+        Sleep, 3000
+        continue
+    }
+    LastTitle := this_title
+    
+    this_title := StrReplace(this_title, "%20", " ") ; تحويل المسافات المشفرة إلى مسافات عادية
+    
+    for index, file in VideoFilesByLength {
+        SplitPath, file, _baseMatch
+        if InStr(this_title, _baseMatch) {
+            IniWrite, %_baseMatch%, %HistoryFile%, Folders, %FolderPath%
+            
+            ; تنظيف السجل إذا تجاوز 50 مجلد (حذف أقدم مدخل من أعلى القائمة)
+            IniRead, AllFolders, %HistoryFile%, Folders
+            StrReplace(AllFolders, "`n", "`n", FolderCount)
+            if (FolderCount >= 50) {
+                Loop, Parse, AllFolders, `n
+                {
+                    if (A_Index == 1) {
+                        StringSplit, KeyPair, A_LoopField, =
+                        IniDelete, %HistoryFile%, Folders, %KeyPair1%
+                        break
                     }
                 }
-                
-                break
             }
+            
+            break
         }
     }
     
     Sleep, 3000
 }
 ExitApp
+
+Cleanup:
+    if (PlaylistFile != "" && FileExist(PlaylistFile))
+        FileDelete, %PlaylistFile%
+return
+
+#Include %A_ScriptDir%\FlxUtils.ahk
 
 LogicalCmp(a, b, offset) {
     return DllCall("shlwapi.dll\StrCmpLogicalW", "WStr", a, "WStr", b, "Int")
@@ -198,6 +254,8 @@ GetPathFromClipboard() {
     if (WinActive("ahk_class CabinetWClass") || WinActive("ahk_class ExplorerWClass") || WinActive("ahk_class Progman") || WinActive("ahk_class WorkerW")) {
         ClipboardOld := ClipboardAll
         Clipboard := ""
+        Flx_ReleaseModifiers()
+        Sleep, 20
         Send {Ctrl down}
         Sleep 50
         Send {c down}
@@ -205,24 +263,26 @@ GetPathFromClipboard() {
         Send {c up}
         Send {Ctrl up}
         ClipWait, 1
-        if (!ErrorLevel && FileExist(Clipboard)) {
+        copyErr := ErrorLevel
+        rawClip := Clipboard
+        Clipboard := ClipboardOld
+        ClipboardOld := ""
+        if (!copyErr && rawClip != "") {
             SelectedPath := ""
-            Loop, Parse, Clipboard, `n, `r
+            Loop, Parse, rawClip, `n, `r
             {
-                SelectedPath := A_LoopField
-                break ; نأخذ أول ملف فقط إذا كان هناك عدة ملفات محددة
+                cand := Trim(A_LoopField)
+                if (cand != "") {
+                    SelectedPath := cand
+                    break ; نأخذ أول مسار غير فارغ حتى عند تحديد عدة عناصر
+                }
             }
-            Clipboard := ClipboardOld
-            
-            ; التحقق مما إذا كان المسار المحدد مجلداً وليس ملفاً
-            FileGetAttrib, attrib, %SelectedPath%
-            if InStr(attrib, "D") {
-                return SelectedPath
-            } else {
-                return "" ; تجاهل الملفات والعودة بمسار فارغ ليعتمد على مستكشف الملفات المفتوح
+            if (SelectedPath != "" && FileExist(SelectedPath)) {
+                FileGetAttrib, attrib, %SelectedPath%
+                if InStr(attrib, "D")
+                    return SelectedPath
             }
         }
-        Clipboard := ClipboardOld
     }
     return ""
 }

@@ -1,0 +1,233 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 112 112">
+  <defs>
+    <!-- Citadel Wall Architecture: Muted Satin Titanium-Pearl (calmer architectural value so enemies & shields POP!) -->
+    <linearGradient id="citadelCeramic" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#C2D0E2"/>
+      <stop offset="38%" stop-color="#96ABC4"/>
+      <stop offset="74%" stop-color="#6A809E"/>
+      <stop offset="100%" stop-color="#455873"/>
+    </linearGradient>
+    <linearGradient id="citadelCeramicV" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#BCCBE0"/>
+      <stop offset="48%" stop-color="#899FB9"/>
+      <stop offset="100%" stop-color="#4E627E"/>
+    </linearGradient>
+
+    <!-- Hero Satin Porcelain-White Ceramic (For Player Aegis, Charms, Relics, Emblems) -->
+    <linearGradient id="porcelain" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="34%" stop-color="#E7EEF7"/>
+      <stop offset="72%" stop-color="#B5C6DC"/>
+      <stop offset="100%" stop-color="#758AA6"/>
+    </linearGradient>
+    <linearGradient id="porcelainV" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="40%" stop-color="#E2EBF5"/>
+      <stop offset="78%" stop-color="#A8BBD2"/>
+      <stop offset="100%" stop-color="#6B809C"/>
+    </linearGradient>
+    <linearGradient id="porcelainH" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="46%" stop-color="#DCE6F3"/>
+      <stop offset="86%" stop-color="#9CB0C9"/>
+      <stop offset="100%" stop-color="#687C98"/>
+    </linearGradient>
+
+    <!-- Anodized Midnight-Slate & Matte Obsidian Armor (Enemy Hulls + Recessed Bays) -->
+    <linearGradient id="slate" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#3C4B68"/>
+      <stop offset="38%" stop-color="#1E283D"/>
+      <stop offset="76%" stop-color="#111726"/>
+      <stop offset="100%" stop-color="#070A12"/>
+    </linearGradient>
+    <linearGradient id="slateV" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#384764"/>
+      <stop offset="50%" stop-color="#192235"/>
+      <stop offset="100%" stop-color="#090D18"/>
+    </linearGradient>
+    <linearGradient id="enemyObsidian" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#454D61"/>
+      <stop offset="32%" stop-color="#222736"/>
+      <stop offset="70%" stop-color="#131622"/>
+      <stop offset="100%" stop-color="#080A11"/>
+    </linearGradient>
+    <linearGradient id="darkTitanium" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#556078"/>
+      <stop offset="36%" stop-color="#2D3548"/>
+      <stop offset="74%" stop-color="#181D2B"/>
+      <stop offset="100%" stop-color="#0B0E17"/>
+    </linearGradient>
+    <linearGradient id="steelSpike" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#F8FAFC"/>
+      <stop offset="42%" stop-color="#CBD5E1"/>
+      <stop offset="52%" stop-color="#475569"/>
+      <stop offset="100%" stop-color="#1E293B"/>
+    </linearGradient>
+    <linearGradient id="basalt" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#4E586E"/>
+      <stop offset="45%" stop-color="#252C3D"/>
+      <stop offset="100%" stop-color="#10141F"/>
+    </linearGradient>
+
+    <!-- Luxury Sculpted Antiqued Champagne Gold (Matches Concept Sampler Warm Metallic Depth) -->
+    <linearGradient id="goldSculpt" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFF5C8"/>
+      <stop offset="22%" stop-color="#ECC266"/>
+      <stop offset="50%" stop-color="#A87826"/>
+      <stop offset="74%" stop-color="#E5B95B"/>
+      <stop offset="100%" stop-color="#5E3E0F"/>
+    </linearGradient>
+    <linearGradient id="goldV" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFF4C2"/>
+      <stop offset="24%" stop-color="#E7BC5E"/>
+      <stop offset="54%" stop-color="#9E6E20"/>
+      <stop offset="78%" stop-color="#E2B555"/>
+      <stop offset="100%" stop-color="#5A3B0E"/>
+    </linearGradient>
+    <linearGradient id="goldH" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#FFF4C2"/>
+      <stop offset="26%" stop-color="#E8BD60"/>
+      <stop offset="56%" stop-color="#9C6C1E"/>
+      <stop offset="82%" stop-color="#E4B859"/>
+      <stop offset="100%" stop-color="#58390D"/>
+    </linearGradient>
+    <linearGradient id="bronzeDark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#D99B43"/>
+      <stop offset="45%" stop-color="#8C5819"/>
+      <stop offset="100%" stop-color="#3E2408"/>
+    </linearGradient>
+
+    <!-- Deep Saturated Optical Crystal & Hard-Light Energy Gradients (Zero Pastel Washout!) -->
+    <linearGradient id="cyanPrism" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#E0FCFF"/>
+      <stop offset="26%" stop-color="#38D9FF"/>
+      <stop offset="64%" stop-color="#0284C7"/>
+      <stop offset="100%" stop-color="#073A63"/>
+    </linearGradient>
+    <radialGradient id="cyanOrb" cx="0.36" cy="0.30" r="0.68">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="24%" stop-color="#7DEEFF"/>
+      <stop offset="62%" stop-color="#0284C7"/>
+      <stop offset="100%" stop-color="#063154"/>
+    </radialGradient>
+
+    <linearGradient id="amberPrism" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFF8D6"/>
+      <stop offset="26%" stop-color="#FBBF24"/>
+      <stop offset="64%" stop-color="#D97706"/>
+      <stop offset="100%" stop-color="#78280B"/>
+    </linearGradient>
+    <radialGradient id="amberOrb" cx="0.36" cy="0.30" r="0.68">
+      <stop offset="0%" stop-color="#FFFBEB"/>
+      <stop offset="24%" stop-color="#FCD34D"/>
+      <stop offset="64%" stop-color="#D97706"/>
+      <stop offset="100%" stop-color="#78280B"/>
+    </radialGradient>
+
+    <linearGradient id="roseGem" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFE4EF"/>
+      <stop offset="24%" stop-color="#F43F8E"/>
+      <stop offset="62%" stop-color="#BE185D"/>
+      <stop offset="100%" stop-color="#580A2B"/>
+    </linearGradient>
+    <linearGradient id="amethystGem" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F3E8FF"/>
+      <stop offset="24%" stop-color="#C084FC"/>
+      <stop offset="62%" stop-color="#7E22CE"/>
+      <stop offset="100%" stop-color="#3B0764"/>
+    </linearGradient>
+    <linearGradient id="emeraldJade" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#D1FAE5"/>
+      <stop offset="26%" stop-color="#34D399"/>
+      <stop offset="64%" stop-color="#059669"/>
+      <stop offset="100%" stop-color="#043D2E"/>
+    </linearGradient>
+    <radialGradient id="jadeOrb" cx="0.36" cy="0.32" r="0.68">
+      <stop offset="0%" stop-color="#A7F3D0"/>
+      <stop offset="30%" stop-color="#10B981"/>
+      <stop offset="68%" stop-color="#047857"/>
+      <stop offset="100%" stop-color="#022C22"/>
+    </radialGradient>
+    <linearGradient id="enemyCrimson" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFE4E6"/>
+      <stop offset="24%" stop-color="#FB7185"/>
+      <stop offset="56%" stop-color="#E11D48"/>
+      <stop offset="100%" stop-color="#6B0F24"/>
+    </linearGradient>
+    <linearGradient id="enemyMagma" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FEF3C7"/>
+      <stop offset="26%" stop-color="#FB923C"/>
+      <stop offset="60%" stop-color="#EA580C"/>
+      <stop offset="100%" stop-color="#7C2D12"/>
+    </linearGradient>
+    <linearGradient id="magentaPlasma" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FAE8FF"/>
+      <stop offset="24%" stop-color="#E879F9"/>
+      <stop offset="62%" stop-color="#A21CAF"/>
+      <stop offset="100%" stop-color="#4A044E"/>
+    </linearGradient>
+
+    <!-- Controlled Optical Studio Glows (Tight & Clean — Zero Muddy Stain!) -->
+    <radialGradient id="glowCyan" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0%" stop-color="#38D9FF" stop-opacity="0.46"/>
+      <stop offset="52%" stop-color="#0284C7" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#0284C7" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowGold" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0%" stop-color="#FCD34D" stop-opacity="0.42"/>
+      <stop offset="52%" stop-color="#D97706" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#D97706" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowViolet" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0%" stop-color="#D8B4FE" stop-opacity="0.46"/>
+      <stop offset="52%" stop-color="#7E22CE" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#7E22CE" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowRose" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0%" stop-color="#F472B6" stop-opacity="0.46"/>
+      <stop offset="52%" stop-color="#BE185D" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#BE185D" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowCrimson" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0%" stop-color="#FB7185" stop-opacity="0.50"/>
+      <stop offset="52%" stop-color="#E11D48" stop-opacity="0.20"/>
+      <stop offset="100%" stop-color="#E11D48" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowEmerald" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0%" stop-color="#34D399" stop-opacity="0.44"/>
+      <stop offset="52%" stop-color="#059669" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#059669" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <circle cx="56" cy="56" r="48" fill="url(#glowGold)"/>
+  <path d="M 10,72 C 4,54 28,34 60,28 C 86,23 106,28 102,40" fill="none" stroke="#070A12" stroke-width="11.0" stroke-linecap="round"/>
+  <path d="M 10,72 C 4,54 28,34 60,28 C 86,23 106,28 102,40" fill="none" stroke="url(#goldSculpt)" stroke-width="6.2" stroke-linecap="round"/>
+  <circle cx="56" cy="56" r="32" fill="url(#darkTitanium)" stroke="#070A12" stroke-width="3.0"/>
+  <path d="M 32,36 C 46,24 68,26 80,38 C 64,34 46,36 32,36 Z" fill="#76849E" fill-opacity="0.45"/>
+  <path d="M 30,72 C 46,84 72,82 84,64 C 68,74 46,76 30,72 Z" fill="#070A12" fill-opacity="0.65"/>
+  <polygon points="73.00,56.00 64.50,70.72 47.50,70.72 39.00,56.00 47.50,41.28 64.50,41.28" fill="#0A0E18" stroke="url(#goldSculpt)" stroke-width="2.2" stroke-linejoin="round"/>
+  
+  <!-- Sculpted Stepped Hexagonal Crystal (Zero Orthogonal Cross) -->
+  <polygon points="56.00,44.00 67.00,50.24 67.00,61.76 56.00,68.00 45.00,61.76 45.00,50.24" fill="url(#amberPrism)" stroke="#070A12" stroke-width="1.80" stroke-linejoin="round"/>
+  <!-- Bright upper-left crown bevels -->
+  <polygon points="56.00,44.00 56.00,49.04 50.06,52.76 45.00,50.24" fill="#FFFFFF" fill-opacity="0.58"/>
+  <polygon points="56.00,44.00 67.00,50.24 61.94,52.76 56.00,49.04" fill="#FFFFFF" fill-opacity="0.22"/>
+  <polygon points="45.00,50.24 50.06,52.76 50.06,59.24 45.00,61.76" fill="#FFFFFF" fill-opacity="0.24"/>
+  <!-- Deep shadow right & lower-right pavilion facets -->
+  <polygon points="67.00,50.24 67.00,61.76 61.94,59.24 61.94,52.76" fill="#78280B" fill-opacity="0.48"/>
+  <polygon points="67.00,61.76 56.00,68.00 56.00,62.96 61.94,59.24" fill="#78280B" fill-opacity="0.62"/>
+  <!-- Internal lower-left caustic bounce pool -->
+  <polygon points="45.00,61.76 50.06,59.24 56.00,62.96 56.00,68.00" fill="#FEF08A" fill-opacity="0.52"/>
+  <!-- Crisp flat hexagonal table with angled specular band -->
+  <polygon points="56.00,49.04 61.94,52.76 61.94,59.24 56.00,62.96 50.06,59.24 50.06,52.76" fill="url(#amberPrism)" stroke="#FFFBEB" stroke-width="0.95" stroke-opacity="0.72" stroke-linejoin="round"/>
+  <polygon points="61.94,52.76 61.94,59.24 56.00,62.96 56.55,56.96" fill="#78280B" fill-opacity="0.22"/>
+  <polygon points="51.16,54.32 55.56,50.00 58.20,51.68 53.14,56.72" fill="#FFFFFF" fill-opacity="0.76"/>
+  <polygon points="56.00,44.00 67.00,50.24 67.00,61.76 56.00,68.00 45.00,61.76 45.00,50.24" fill="none" stroke="#070A12" stroke-width="1.80" stroke-linejoin="round"/>
+  <path d="M 10,72 C 32,88 82,70 102,40" fill="none" stroke="#070A12" stroke-width="11.4" stroke-linecap="round"/>
+  <path d="M 10,72 C 32,88 82,70 102,40" fill="none" stroke="url(#goldSculpt)" stroke-width="6.4" stroke-linecap="round"/>
+  <path d="M 15,71 C 36,84 80,68 98,42" fill="none" stroke="#FFF8D6" stroke-width="1.8" stroke-linecap="round"/>
+  <polygon points="18,72 25,65 32,72 25,79" fill="url(#amberPrism)" stroke="#070A12" stroke-width="2.0" stroke-linejoin="round"/>
+  <polygon points="82,48 89,41 96,48 89,55" fill="url(#amberPrism)" stroke="#070A12" stroke-width="2.0" stroke-linejoin="round"/>
+
+</svg>

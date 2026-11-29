@@ -1,21 +1,23 @@
 ﻿#SingleInstance Force
 ; ClipSlot.ahk — حافظة متعددة الخانات (Flx + Numpad1/3/4/6)
 ;   Flx + Numpad رقم      = حفظ الحافظة الحالية في الخانة
-;   Flx + Shift + Numpad  = لصق محتوى الخانة (يفضي الحافظة ثم يرسل Ctrl+V)
-; المحرك يمرر المفتاح المضغوط كوسيطة أولى (مثل: Numpad1 أو +Numpad1)
+;   Flx + Shift + Numpad  = لصق محتوى الخانة (يفضي الحافظة ثم يرسل Ctrl+V أو Shift+Insert في الطرفية)
+; المحرك يمرر المفتاح المضغوط كوسيطة أولى (مثل: Numpad1 أو +Numpad1 أو +Numpad1|ahk_exe Code.exe)
+#Include %A_ScriptDir%\FlxUtils.ahk
 
 key := (A_Args.Length() >= 1) ? A_Args[1] : ""
 if (Trim(key) = "") {
     ExitApp
 }
 
+keyPart := Trim(StrSplit(key, "|")[1])
 slot := ""
-RegExMatch(key, "(\d+)$", sm)
+RegExMatch(keyPart, "(\d+)$", sm)
 slot := sm1
 if (slot = "")
     ExitApp
 
-isPaste := (SubStr(key, 1, 1) = "+")
+isPaste := (InStr(keyPart, "+") > 0)
 slotDir := A_Temp "\FlxClipSlots"
 if !FileExist(slotDir)
     FileCreateDir, %slotDir%
@@ -23,7 +25,7 @@ slotFile := slotDir "\slot" slot ".txt"
 
 if (!isPaste) {
     ; ----- حفظ -----
-    txt := A_Clipboard
+    txt := Clipboard
     if (Trim(txt) = "") {
         ToolTip, الحافظة فاضية — لا شيء يُحفظ في خانة %slot%
         SetTimer, _ClipTipOff, -1400
@@ -54,11 +56,17 @@ if (!isPaste) {
         Sleep, 1450
         ExitApp
     }
-    A_Clipboard := txt
+    Clipboard := txt
     setOnly := (A_Args.Length() >= 2 && A_Args[2] = "--set-only")  ; للاختبار الآلي فقط
     if (!setOnly) {
-        Sleep, 130
-        Send, ^v
+        isConsole := Flx_IsConsoleWindow("A")
+        Sleep, 110
+        Flx_ReleaseModifiers()
+        Sleep, 20
+        if (isConsole)
+            Send, +{Insert}
+        else
+            Send, ^v
     }
 }
 ExitApp

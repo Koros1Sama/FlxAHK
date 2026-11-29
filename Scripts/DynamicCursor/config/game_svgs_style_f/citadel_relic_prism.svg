@@ -1,0 +1,230 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 112 112">
+  <defs>
+    <!-- Celestial Citadel Wall Alabaster (Warm cream-ivory sunlit marble + cool lavender shadow!) -->
+    <linearGradient id="citadelAlabaster" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F7F3E8"/>
+      <stop offset="38%" stop-color="#DDD8E4"/>
+      <stop offset="76%" stop-color="#B0ACC8"/>
+      <stop offset="100%" stop-color="#7B789E"/>
+    </linearGradient>
+
+    <!-- Hero Celestial Alabaster Silk-Pearl (Warm Honkai sunlit ivory cream + dreamy lilac shadow!) -->
+    <linearGradient id="alabaster" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFFDF5"/>
+      <stop offset="36%" stop-color="#F7F2E7"/>
+      <stop offset="74%" stop-color="#D7D3E6"/>
+      <stop offset="100%" stop-color="#9A96BC"/>
+    </linearGradient>
+    <linearGradient id="alabasterV" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFDF6"/>
+      <stop offset="42%" stop-color="#F5F0E4"/>
+      <stop offset="78%" stop-color="#CFCBE0"/>
+      <stop offset="100%" stop-color="#8F8BB4"/>
+    </linearGradient>
+    <linearGradient id="alabasterWing" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFFDF2"/>
+      <stop offset="38%" stop-color="#FBF3DF"/>
+      <stop offset="74%" stop-color="#DFD7EB"/>
+      <stop offset="100%" stop-color="#A19AC0"/>
+    </linearGradient>
+
+    <!-- Celestial Starry Midnight-Indigo Enamel (Inlaid Cathedral Arches & Astrolabe Wheels) -->
+    <linearGradient id="celestialIndigo" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#373D75"/>
+      <stop offset="40%" stop-color="#1E234D"/>
+      <stop offset="78%" stop-color="#121533"/>
+      <stop offset="100%" stop-color="#0A0C20"/>
+    </linearGradient>
+    <linearGradient id="celestialIndigoV" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#33396E"/>
+      <stop offset="50%" stop-color="#1B2046"/>
+      <stop offset="100%" stop-color="#0C0E24"/>
+    </linearGradient>
+
+    <!-- Abyssal / Stellaron Enemy Armor (Deep Void-Indigo Plum + Burnished Rose-Bronze — Strict Enemy Read!) -->
+    <linearGradient id="abyssHull" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#4B3B66"/>
+      <stop offset="34%" stop-color="#261D3A"/>
+      <stop offset="72%" stop-color="#150F24"/>
+      <stop offset="100%" stop-color="#0B0714"/>
+    </linearGradient>
+    <linearGradient id="roseBronze" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F5CAA8"/>
+      <stop offset="28%" stop-color="#CF8B5C"/>
+      <stop offset="62%" stop-color="#8C4F32"/>
+      <stop offset="100%" stop-color="#4A2416"/>
+    </linearGradient>
+    <linearGradient id="voidSteel" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#6B6D8E"/>
+      <stop offset="38%" stop-color="#363854"/>
+      <stop offset="76%" stop-color="#1C1D33"/>
+      <stop offset="100%" stop-color="#0E0E1C"/>
+    </linearGradient>
+    <linearGradient id="silverSpike" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#FFFDFB"/>
+      <stop offset="44%" stop-color="#DCDFF0"/>
+      <stop offset="54%" stop-color="#696D91"/>
+      <stop offset="100%" stop-color="#272945"/>
+    </linearGradient>
+
+    <!-- Antique Pale Champagne Filigree Gold (Signature Honkai Star Rail / Fontaine Gold!) -->
+    <linearGradient id="paleGold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFF9E0"/>
+      <stop offset="24%" stop-color="#EED596"/>
+      <stop offset="52%" stop-color="#B9924A"/>
+      <stop offset="76%" stop-color="#E8CD89"/>
+      <stop offset="100%" stop-color="#765622"/>
+    </linearGradient>
+    <linearGradient id="paleGoldV" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFF8DB"/>
+      <stop offset="26%" stop-color="#EAD08E"/>
+      <stop offset="56%" stop-color="#AE863F"/>
+      <stop offset="80%" stop-color="#E5C882"/>
+      <stop offset="100%" stop-color="#6E4F1D"/>
+    </linearGradient>
+    <linearGradient id="paleGoldH" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#FFF8DB"/>
+      <stop offset="28%" stop-color="#ECD291"/>
+      <stop offset="56%" stop-color="#AF8740"/>
+      <stop offset="82%" stop-color="#E6CA85"/>
+      <stop offset="100%" stop-color="#6E4F1D"/>
+    </linearGradient>
+    <linearGradient id="silverPearl" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="36%" stop-color="#DCE0F2"/>
+      <stop offset="72%" stop-color="#9CA2C7"/>
+      <stop offset="100%" stop-color="#5E638A"/>
+    </linearGradient>
+
+    <!-- Ethereal Starlight Crystals & Luminous Anime-Tech Energy -->
+    <linearGradient id="aquaStar" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="24%" stop-color="#AEF6FF"/>
+      <stop offset="60%" stop-color="#3CC8F5"/>
+      <stop offset="100%" stop-color="#1969B8"/>
+    </linearGradient>
+    <linearGradient id="aquaCrescent" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFFDF2"/>
+      <stop offset="32%" stop-color="#F5F2E0"/>
+      <stop offset="68%" stop-color="#C5E4E0"/>
+      <stop offset="100%" stop-color="#84B4BE"/>
+    </linearGradient>
+    <radialGradient id="aquaOrb" cx="0.36" cy="0.30" r="0.68">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="28%" stop-color="#B8F7FF"/>
+      <stop offset="66%" stop-color="#30B8EB"/>
+      <stop offset="100%" stop-color="#144F8C"/>
+    </radialGradient>
+
+    <linearGradient id="solarGold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="24%" stop-color="#FFF0A8"/>
+      <stop offset="60%" stop-color="#F5B942"/>
+      <stop offset="100%" stop-color="#A85D14"/>
+    </linearGradient>
+    <linearGradient id="astralLavender" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="24%" stop-color="#E8D6FF"/>
+      <stop offset="60%" stop-color="#AE78FA"/>
+      <stop offset="100%" stop-color="#572A9E"/>
+    </linearGradient>
+    <radialGradient id="lavenderCore" cx="0.40" cy="0.35" r="0.66">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="32%" stop-color="#EFE6FF"/>
+      <stop offset="68%" stop-color="#B898FA"/>
+      <stop offset="100%" stop-color="#6040A8"/>
+    </radialGradient>
+
+    <linearGradient id="sakuraRuby" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFF0F7"/>
+      <stop offset="24%" stop-color="#FF8EC7"/>
+      <stop offset="60%" stop-color="#DF3184"/>
+      <stop offset="100%" stop-color="#6E1142"/>
+    </linearGradient>
+    <linearGradient id="anemoJade" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ECFFF8"/>
+      <stop offset="26%" stop-color="#7AF2CA"/>
+      <stop offset="62%" stop-color="#1FB88A"/>
+      <stop offset="100%" stop-color="#0B5946"/>
+    </linearGradient>
+    <radialGradient id="anemoOrb" cx="0.35" cy="0.30" r="0.68">
+      <stop offset="0%" stop-color="#E6FFF7"/>
+      <stop offset="28%" stop-color="#52E5B8"/>
+      <stop offset="68%" stop-color="#109673"/>
+      <stop offset="100%" stop-color="#063F34"/>
+    </radialGradient>
+
+    <!-- Stellaron / Abyssal Enemy Energy (Blazing Crimson, Solar Magma & Quantum Magenta!) -->
+    <linearGradient id="stellaronCrimson" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFF0F3"/>
+      <stop offset="24%" stop-color="#FF7597"/>
+      <stop offset="58%" stop-color="#E62252"/>
+      <stop offset="100%" stop-color="#700D2B"/>
+    </linearGradient>
+    <linearGradient id="stellaronMagma" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFF7D6"/>
+      <stop offset="26%" stop-color="#FFA94D"/>
+      <stop offset="60%" stop-color="#EA5818"/>
+      <stop offset="100%" stop-color="#7A210D"/>
+    </linearGradient>
+    <linearGradient id="quantumMagenta" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FDF2FF"/>
+      <stop offset="24%" stop-color="#F07CFF"/>
+      <stop offset="60%" stop-color="#B024D6"/>
+      <stop offset="100%" stop-color="#4F0B6E"/>
+    </linearGradient>
+
+    <!-- Ethereal HoYoverse Starlight Atmospheric Blooms (Soft, Pure, Zero Muddy Tint!) -->
+    <radialGradient id="glowAqua" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0%" stop-color="#7CEEFF" stop-opacity="0.54"/>
+      <stop offset="48%" stop-color="#38B6F0" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#38B6F0" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowGold" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0%" stop-color="#FFE89E" stop-opacity="0.52"/>
+      <stop offset="48%" stop-color="#E8B042" stop-opacity="0.20"/>
+      <stop offset="100%" stop-color="#E8B042" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowLavender" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0%" stop-color="#DEC4FF" stop-opacity="0.56"/>
+      <stop offset="48%" stop-color="#9A5EF0" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#9A5EF0" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowSakura" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0%" stop-color="#FF9ED2" stop-opacity="0.52"/>
+      <stop offset="48%" stop-color="#DF3184" stop-opacity="0.20"/>
+      <stop offset="100%" stop-color="#DF3184" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowCrimson" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0%" stop-color="#FF7597" stop-opacity="0.56"/>
+      <stop offset="48%" stop-color="#E62252" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#E62252" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowAnemo" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0%" stop-color="#7AF2CA" stop-opacity="0.52"/>
+      <stop offset="48%" stop-color="#1FB88A" stop-opacity="0.20"/>
+      <stop offset="100%" stop-color="#1FB88A" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <circle cx="56" cy="56" r="46" fill="url(#glowLavender)"/>
+  <path d="M 11,72 C 5,54 30,33 62,27 C 87,22 105,27 101,40" fill="none" stroke="#15172E" stroke-width="6.2" stroke-linecap="round"/>
+  <path d="M 11,72 C 5,54 30,33 62,27 C 87,22 105,27 101,40" fill="none" stroke="url(#silverPearl)" stroke-width="3.6" stroke-linecap="round"/>
+  <ellipse cx="56" cy="56" rx="34" ry="34" fill="none" stroke="url(#paleGold)" stroke-width="1.5" stroke-opacity="0.62"/>
+  <polygon points="34,34 78,34 90,50 56,90 22,50" fill="url(#astralLavender)" stroke="#15172E" stroke-width="1.8" stroke-linejoin="round"/>
+  <polygon points="39,36 73,36 80,48 32,48" fill="#FFFFFF" fill-opacity="0.54" stroke="#FFFFFF" stroke-width="0.8" stroke-opacity="0.74" stroke-linejoin="round"/>
+  <polygon points="34,34 39,36 32,48 22,50" fill="#FFFFFF" fill-opacity="0.70"/>
+  <polygon points="78,34 90,50 80,48 73,36" fill="#572A9E" fill-opacity="0.34"/>
+  <polygon points="22,50 38,50 56,90" fill="#E8D6FF" fill-opacity="0.56"/>
+  <polygon points="38,50 68,50 56,90" fill="#FFFFFF" fill-opacity="0.24"/>
+  <polygon points="68,50 90,50 56,90" fill="#4C1D95" fill-opacity="0.48"/>
+  <polygon points="38,38 56,38 48,46 35,46" fill="#FFFFFF" fill-opacity="0.82"/>
+  <polygon points="34,34 78,34 90,50 56,90 22,50" fill="none" stroke="#15172E" stroke-width="1.8" stroke-linejoin="round"/>
+  <path d="M 11,72 C 32,87 82,69 101,40" fill="none" stroke="#15172E" stroke-width="6.4" stroke-linecap="round"/>
+  <path d="M 11,72 C 32,87 82,69 101,40" fill="none" stroke="url(#silverPearl)" stroke-width="3.6" stroke-linecap="round"/>
+  <path d="M 15,71 C 35,84 80,67 97,42" fill="none" stroke="#FFFFFF" stroke-width="1.3" stroke-linecap="round"/>
+  <polygon points="21,76 26,69 31,76 26,83" fill="url(#solarGold)" stroke="#15172E" stroke-width="1.3" stroke-linejoin="round"/>
+  <polygon points="84,48 89,41 94,48 89,55" fill="url(#solarGold)" stroke="#15172E" stroke-width="1.3" stroke-linejoin="round"/>
+  <polygon points="56,16 60.5,23 56,30 51.5,23" fill="url(#solarGold)" stroke="#15172E" stroke-width="1.3" stroke-linejoin="round"/>
+
+</svg>

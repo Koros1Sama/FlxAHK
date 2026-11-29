@@ -26,7 +26,7 @@ f.WriteLine(full)
 f.WriteLine("")
 f.Close()
 
-Run, notepad.exe "%notePath%"
+Flx_RunAsStandardUser("notepad.exe """ . notePath . """")
 ExitApp
 
 SanitizeFilename(s) {
@@ -43,3 +43,5 @@ SanitizeFilename(s) {
         out := "نوتة"
     return out
 }
+
+#Include %A_ScriptDir%\Lib_DeElevate.ahk

@@ -1,9 +1,12 @@
 ﻿try {
     brightness := GetBrightness()
+    if (brightness = "")
+        throw Exception("WMI brightness unavailable")
     newBrightness := brightness - 10
     if (newBrightness < 0)
         newBrightness := 0
-    SetBrightness(newBrightness)
+    if (!SetBrightness(newBrightness))
+        throw Exception("WMI set brightness failed")
     ToolTip, تم خفض السطوع إلى %newBrightness%`%
 } catch {
     ToolTip, لا يمكن التحكم بالسطوع عبر WMI لهذه الشاشة
@@ -19,14 +22,17 @@ GetBrightness() {
         for item in colItems
             return item.CurrentBrightness
     }
-    return 0
+    return ""
 }
 
 SetBrightness(val) {
     try {
         objWMIService := ComObjGet("winmgmts:\\.\root\WMI")
         colItems := objWMIService.ExecQuery("Select * from WmiMonitorBrightnessMethods")
-        for item in colItems
+        for item in colItems {
             item.WmiSetBrightness(1, val)
+            return true
+        }
     }
+    return false
 }
