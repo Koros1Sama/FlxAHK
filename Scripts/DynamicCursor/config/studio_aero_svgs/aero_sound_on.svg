@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="spkGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#E6F6FF"/>
+      <stop offset="52%" stop-color="#60B8F5"/>
+      <stop offset="100%" stop-color="#0E5A9C"/>
+    </linearGradient>
+  </defs>
+  <path d="M 10,24 L 21,24 L 35,13 L 35,51 L 21,40 L 10,40 Z" fill="url(#spkGrad)" stroke="#FFFFFF" stroke-width="2.0" stroke-linejoin="round"/>
+  <path d="M 43,23 A 12,12 0 0 1 43,41" fill="none" stroke="#0092EA" stroke-width="3.6" stroke-linecap="round"/>
+  <path d="M 50,16 A 21,21 0 0 1 50,48" fill="none" stroke="#38BDF8" stroke-width="3.2" stroke-linecap="round"/>
+</svg>

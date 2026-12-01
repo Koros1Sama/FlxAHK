@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="msGold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFF4C2"/>
+      <stop offset="48%" stop-color="#FBBF24"/>
+      <stop offset="100%" stop-color="#B45309"/>
+    </linearGradient>
+    <linearGradient id="msGem" x1="20%" y1="0%" x2="80%" y2="100%">
+      <stop offset="0%" stop-color="#F5D0FE"/>
+      <stop offset="40%" stop-color="#A855F7"/>
+      <stop offset="85%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#1D4ED8"/>
+    </linearGradient>
+  </defs>
+  <circle cx="32" cy="10" r="4.5" fill="none" stroke="url(#msGold)" stroke-width="2.6"/>
+  <path d="M 51.86,44.23 L 40.23,55.86 L 23.77,55.86 L 12.14,44.23 L 12.14,27.77 L 23.77,16.14 L 40.23,16.14 L 51.86,27.77 Z" fill="url(#msGold)" stroke="#FFFFFF" stroke-width="1.8" stroke-linejoin="round"/>
+  <path d="M 46.32,41.93 L 37.93,50.32 L 26.07,50.32 L 17.68,41.93 L 17.68,30.07 L 26.07,21.68 L 37.93,21.68 L 46.32,30.07 Z" fill="url(#msGem)" stroke="#FFFFFF" stroke-width="1.6" stroke-linejoin="round"/>
+  <path d="M 32,23 L 40,36 L 32,49 L 24,36 Z" fill="#FFFFFF" fill-opacity="0.45"/>
+  <ellipse cx="27" cy="29" rx="4.5" ry="2.2" fill="#FFFFFF" fill-opacity="0.92" transform="rotate(-30 27 29)"/>
+</svg>

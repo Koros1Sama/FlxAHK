@@ -109,8 +109,12 @@ StartPinDrag:
         ExitApp
     }
 
+    if (g_DynamicCursorActive)
+        Flx_SetDynamicCursorCaptureMode(1, 0)
     Sleep, 25
     pCrop := Gdip_BitmapFromScreen(rx "|" ry "|" lastW "|" lastH)
+    if (g_DynamicCursorActive)
+        Flx_SetDynamicCursorCaptureMode(0)
     if (!pCrop) {
         ShowCyberCapsule("خطأ في التثبيت", "تعذر التقاط المنطقة المحددة من الشاشة", "خطأ", "F43F5E", 2400)
         ExitApp
@@ -197,6 +201,8 @@ HidePinHUD() {
 CleanUpPinExit(ExitReason, ExitCode) {
     global pToken, g_DynamicCursorActive
     HidePinHUD()
+    if (g_DynamicCursorActive)
+        Flx_SetDynamicCursorCaptureMode(0)
     Flx_NotifyDynamicCursor(-1)
     if (!g_DynamicCursorActive)
         Flx_RestoreAllSystemCursors()

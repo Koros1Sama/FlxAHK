@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="nfGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FDA4AF"/>
+      <stop offset="50%" stop-color="#EC4899"/>
+      <stop offset="100%" stop-color="#9F1239"/>
+    </linearGradient>
+  </defs>
+  <path d="M 10,13 C 10,10 12,9 15,9 L 49,9 C 52,9 54,10 54,13 L 38,34 L 38,52 L 26,47 L 26,34 Z" fill="url(#nfGrad)" stroke="#FFFFFF" stroke-width="2.2" stroke-linejoin="round"/>
+  <ellipse cx="32" cy="14" rx="16" ry="3.2" fill="#FFFFFF" fill-opacity="0.55"/>
+</svg>

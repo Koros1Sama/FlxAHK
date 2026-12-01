@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="50%" stop-color="#9BD6FF"/>
+      <stop offset="100%" stop-color="#3B6E9C"/>
+    </linearGradient>
+    <radialGradient id="medGrad" cx="35%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="30%" stop-color="#FF9AD2"/>
+      <stop offset="72%" stop-color="#DF1C7E"/>
+      <stop offset="100%" stop-color="#8A0A4A"/>
+    </radialGradient>
+  </defs>
+  <circle cx="32" cy="14" r="7.5" fill="none" stroke="url(#ringGrad)" stroke-width="4.2"/>
+  <circle cx="32" cy="14" r="7.5" fill="none" stroke="#0C3566" stroke-width="1.1" stroke-opacity="0.5"/>
+  <circle cx="32" cy="40" r="18" fill="url(#medGrad)" stroke="#FFFFFF" stroke-width="2.4"/>
+  <circle cx="32" cy="40" r="13.2" fill="none" stroke="#FFD6EC" stroke-width="1.4" stroke-opacity="0.85"/>
+  <path d="M 32,29 L 39,40 L 32,51 L 25,40 Z" fill="#FFFFFF" fill-opacity="0.82"/>
+  <ellipse cx="25" cy="31.5" rx="5.0" ry="2.4" fill="#FFFFFF" fill-opacity="0.88" transform="rotate(-32 25 31.5)"/>
+</svg>

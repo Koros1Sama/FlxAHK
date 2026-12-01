@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <radialGradient id="bubFill" cx="38%" cy="32%" r="68%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.92"/>
+      <stop offset="45%" stop-color="#7EE8FF" stop-opacity="0.58"/>
+      <stop offset="85%" stop-color="#0092EA" stop-opacity="0.72"/>
+      <stop offset="100%" stop-color="#0052A8" stop-opacity="0.88"/>
+    </radialGradient>
+    <linearGradient id="curBody" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="55%" stop-color="#D8F3FF"/>
+      <stop offset="100%" stop-color="#5CC8FF"/>
+    </linearGradient>
+  </defs>
+  <circle cx="38" cy="25" r="18" fill="url(#bubFill)" stroke="#FFFFFF" stroke-width="1.8" stroke-opacity="0.9"/>
+  <ellipse cx="32" cy="18" rx="6.5" ry="3.2" fill="#FFFFFF" fill-opacity="0.85" transform="rotate(-28 32 18)"/>
+  <circle cx="46" cy="33" r="2.2" fill="#FFFFFF" fill-opacity="0.7"/>
+  <path d="M 15,15 L 15,51 L 25.5,41.5 L 33,55 L 39.5,51.5 L 32,38 L 45.5,38 Z" fill="url(#curBody)" stroke="#0C3566" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M 18.5,22 L 18.5,43.5 L 25,37.5" fill="none" stroke="#FFFFFF" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.9"/>
+</svg>

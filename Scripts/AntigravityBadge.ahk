@@ -20,6 +20,7 @@ global gColors := {}
 gColors["__HOST__"] := "3B82F6"  ; Pro 1 (sahool)         — Blue
 gColors["AgyPro2"]  := "00FF88"  ; Pro 2 (KorosSama4)     — Green
 gColors["AgyPro3"]  := "FFAA00"  ; Pro 3 (lameesaa2008)   — Orange
+gColors["AgyPro4"]  := "B84DFF"  ; Pro 4                  — Purple
 gColors["AgyFree"]  := "02F6F6"  ; Free  (littlefighter2) — Cyan
 
 global gGuiHwnd := 0

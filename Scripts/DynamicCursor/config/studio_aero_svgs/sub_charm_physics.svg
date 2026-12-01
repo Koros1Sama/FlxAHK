@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <radialGradient id="cpOrb" cx="35%" cy="30%" r="68%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="35%" stop-color="#7EE8FF"/>
+      <stop offset="80%" stop-color="#0092EA"/>
+      <stop offset="100%" stop-color="#074B94"/>
+    </radialGradient>
+  </defs>
+  <circle cx="24" cy="11" r="4.5" fill="#E0F6FF" stroke="#0092EA" stroke-width="2.0"/>
+  <path d="M 24,15 C 24,25 32,31 38,38" fill="none" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round"/>
+  <path d="M 14,44 C 20,52 30,55 38,53" fill="none" stroke="#38BDF8" stroke-width="2.4" stroke-linecap="round" stroke-opacity="0.7"/>
+  <circle cx="41" cy="43" r="14" fill="url(#cpOrb)" stroke="#FFFFFF" stroke-width="2.2"/>
+  <ellipse cx="36" cy="37" rx="5" ry="2.6" fill="#FFFFFF" fill-opacity="0.88" transform="rotate(-28 36 37)"/>
+</svg>

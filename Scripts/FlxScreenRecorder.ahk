@@ -305,7 +305,7 @@ StartRegionSelection() {
     Process, Exist, DynamicCursor.exe
     g_DynamicCursorActive := ErrorLevel ? true : false
     if (g_DynamicCursorActive)
-        NotifyDynamicCursor(5)
+        Flx_NotifyDynamicCursor(5)
     else
         SetAllSystemCursorsToCross()
     g_CursorModified := true
@@ -983,24 +983,9 @@ RestoreCursor() {
         return
     g_CursorModified := false
     if (g_DynamicCursorActive)
-        NotifyDynamicCursor(-1)
+        Flx_NotifyDynamicCursor(-1)
     else
         RestoreAllSystemCursors()
-}
-
-NotifyDynamicCursor(role) {
-    forceFile := A_ScriptDir "\DynamicCursor\config\force_role.txt"
-    tempFile := A_Temp "\DynamicCursor_force_role.txt"
-    if (role >= 0) {
-        if FileExist(forceFile)
-            FileDelete, %forceFile%
-        FileAppend, %role%, %forceFile%
-    } else {
-        if FileExist(forceFile)
-            FileDelete, %forceFile%
-        if FileExist(tempFile)
-            FileDelete, %tempFile%
-    }
 }
 
 CleanUpOnExit(ExitReason, ExitCode) {

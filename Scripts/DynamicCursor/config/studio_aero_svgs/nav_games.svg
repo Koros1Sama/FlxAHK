@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="padGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#C4B5FD"/>
+      <stop offset="48%" stop-color="#7C3AED"/>
+      <stop offset="100%" stop-color="#4C1D95"/>
+    </linearGradient>
+  </defs>
+  <rect x="6" y="17" width="52" height="30" rx="15" ry="15" fill="url(#padGrad)" stroke="#FFFFFF" stroke-width="2.2"/>
+  <rect x="14" y="20" width="36" height="6" rx="3" ry="3" fill="#FFFFFF" fill-opacity="0.45"/>
+  <circle cx="21" cy="33" r="7.2" fill="#0F172A" fill-opacity="0.45" stroke="#E9D5FF" stroke-width="1.8"/>
+  <circle cx="21" cy="33" r="3.6" fill="#FFFFFF" fill-opacity="0.9"/>
+  <circle cx="41" cy="29" r="3.6" fill="#38BDF8" stroke="#FFFFFF" stroke-width="1.2"/>
+  <circle cx="47" cy="36" r="3.6" fill="#FF77B7" stroke="#FFFFFF" stroke-width="1.2"/>
+  <circle cx="34" cy="36" r="2.5" fill="#5CD928" stroke="#FFFFFF" stroke-width="1.0"/>
+</svg>

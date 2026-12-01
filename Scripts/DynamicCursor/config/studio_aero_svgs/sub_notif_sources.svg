@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="nsBub" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#BAE6FD"/>
+      <stop offset="50%" stop-color="#0EA5E9"/>
+      <stop offset="100%" stop-color="#0369A1"/>
+    </linearGradient>
+  </defs>
+  <path d="M 11,16 C 11,11 15,8 20,8 L 44,8 C 49,8 53,11 53,16 L 53,36 C 53,41 49,44 44,44 L 27,44 L 15,54 L 18,44 C 13,43 11,40 11,36 Z" fill="url(#nsBub)" stroke="#FFFFFF" stroke-width="2.2" stroke-linejoin="round"/>
+  <ellipse cx="32" cy="17" rx="15" ry="4.8" fill="#FFFFFF" fill-opacity="0.45"/>
+  <circle cx="23" cy="27" r="3.2" fill="#FFFFFF"/>
+  <circle cx="32" cy="27" r="3.2" fill="#FFFFFF"/>
+  <circle cx="41" cy="27" r="3.2" fill="#FFFFFF"/>
+</svg>

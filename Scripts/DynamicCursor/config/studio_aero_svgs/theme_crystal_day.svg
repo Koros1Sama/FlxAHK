@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <radialGradient id="sunCore" cx="36%" cy="32%" r="66%">
+      <stop offset="0%" stop-color="#FFFDF0"/>
+      <stop offset="40%" stop-color="#FFD24C"/>
+      <stop offset="82%" stop-color="#FF8800"/>
+      <stop offset="100%" stop-color="#D95300"/>
+    </radialGradient>
+    <linearGradient id="sunRay" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFE680"/>
+      <stop offset="100%" stop-color="#FF8800"/>
+    </linearGradient>
+  </defs>
+  <path d="M 49.02,36.09 L 58.79,43.10 L 46.92,41.14 Z" fill="url(#sunRay)" stroke="#FFFFFF" stroke-width="0.9" stroke-opacity="0.7"/>
+  <path d="M 41.14,46.92 L 43.10,58.79 L 36.09,49.02 Z" fill="url(#sunRay)" stroke="#FFFFFF" stroke-width="0.9" stroke-opacity="0.7"/>
+  <path d="M 27.91,49.02 L 20.90,58.79 L 22.86,46.92 Z" fill="url(#sunRay)" stroke="#FFFFFF" stroke-width="0.9" stroke-opacity="0.7"/>
+  <path d="M 17.08,41.14 L 5.21,43.10 L 14.98,36.09 Z" fill="url(#sunRay)" stroke="#FFFFFF" stroke-width="0.9" stroke-opacity="0.7"/>
+  <path d="M 14.98,27.91 L 5.21,20.90 L 17.08,22.86 Z" fill="url(#sunRay)" stroke="#FFFFFF" stroke-width="0.9" stroke-opacity="0.7"/>
+  <path d="M 22.86,17.08 L 20.90,5.21 L 27.91,14.98 Z" fill="url(#sunRay)" stroke="#FFFFFF" stroke-width="0.9" stroke-opacity="0.7"/>
+  <path d="M 36.09,14.98 L 43.10,5.21 L 41.14,17.08 Z" fill="url(#sunRay)" stroke="#FFFFFF" stroke-width="0.9" stroke-opacity="0.7"/>
+  <path d="M 46.92,22.86 L 58.79,20.90 L 49.02,27.91 Z" fill="url(#sunRay)" stroke="#FFFFFF" stroke-width="0.9" stroke-opacity="0.7"/>
+  <circle cx="32" cy="32" r="14.5" fill="url(#sunCore)" stroke="#FFFFFF" stroke-width="2.0"/>
+  <ellipse cx="27.5" cy="26.5" rx="5.0" ry="2.6" fill="#FFFFFF" fill-opacity="0.88" transform="rotate(-30 27.5 26.5)"/>
+</svg>

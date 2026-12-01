@@ -126,6 +126,14 @@ Loop, Parse, advScripts, `n
         if (AdvancedScripts.HasKey(fullKey)) {
             continue
         }
+        if (RegExMatch(Trim(scriptPath), "i)^@CursorStudio(?:\s|$)")) {
+            if (ResolveCursorStudioExe() != "") {
+                AdvancedScripts[fullKey] := scriptPath
+            } else {
+                MsgBox, 48, تحذير, تعذر العثور على CursorStudio.exe للسكربت: %scriptPath%
+            }
+            continue
+        }
         SplitScriptAndArgs(scriptPath, scriptRel, scriptArgs)
         fullPath := ResolveAhkActionPath(scriptRel)
         if FileExist(fullPath) {
@@ -202,10 +210,43 @@ if (scriptOptLines != "ERROR" && scriptOptLines != "") {
 ; إعادة تعريف الاختصارات بناءً على baseHotkey (بعد تحميل جميع البيانات من الإعدادات)
 ReloadHotkeys("")
 
-; تهيئة وتطبيق مؤشر الماوس المحفوظ تلقائياً عند إقلاع Flx
-cursorScript := A_ScriptDir "\Scripts\CursorSwitcher.ahk"
-if (FileExist(cursorScript) && gAhkExe != "") {
-    Run, "%gAhkExe%" "%cursorScript%" /init,, Hide UseErrorLevel
+; تهيئة وتطبيق مؤشر الماوس المحفوظ تلقائياً عند إقلاع Flx (مع تفضيل CursorStudio المستقل)
+studioExe := ResolveCursorStudioExe()
+if (studioExe != "") {
+    Run, "%studioExe%" --init,, Hide UseErrorLevel
+} else {
+    cursorScript := A_ScriptDir "\Scripts\CursorSwitcher.ahk"
+    if (FileExist(cursorScript) && gAhkExe != "") {
+        Run, "%gAhkExe%" "%cursorScript%" /init,, Hide UseErrorLevel
+    }
+}
+
+ResolveCursorStudioExe() {
+    RegRead, regExe, HKCU\Software\FlxEcosystem\CursorStudio, StudioExe
+    if (!ErrorLevel && regExe != "" && FileExist(regExe))
+        return regExe
+    localExe := A_ScriptDir "\Scripts\CursorStudio.exe"
+    if (FileExist(localExe))
+        return localExe
+    return ""
+}
+
+TryRunCursorStudioSpec(rawSpec) {
+    trimmed := Trim(rawSpec)
+    if (!RegExMatch(trimmed, "i)^@CursorStudio(?:\s+(.*))?$", m))
+        return false
+    studioExe := ResolveCursorStudioExe()
+    if (studioExe = "") {
+        MsgBox, 48, خطأ, تعذر العثور على CursorStudio.exe لتنفيذ: %trimmed%
+        return true
+    }
+    args := Trim(m1)
+    if (args = "" || InStr(args, "--tab")) {
+        Run, "%studioExe%" %args%,, UseErrorLevel
+    } else {
+        Run, "%studioExe%" %args%,, Hide UseErrorLevel
+    }
+    return true
 }
 
 ; البحث عن الاختصار المخصص للنافذة النشطة قبل السقوط للاختصار العام
@@ -404,12 +445,14 @@ ExecuteFromMenu:
         ExecuteSingleAction(action)
     } else if (isFlx && AdvancedScripts.HasKey(fullKey)) {
         scriptPath := AdvancedScripts[fullKey]
-        SplitScriptAndArgs(scriptPath, scriptRel, extraArgs)
-        fullPath := ResolveAhkActionPath(scriptRel)
-        if FileExist(fullPath) {
-            RunAhkScript(fullPath, fullKey, extraArgs)
-        } else {
-            MsgBox, 48, خطأ, ملف السكربت غير موجود: %fullPath%
+        if (!TryRunCursorStudioSpec(scriptPath)) {
+            SplitScriptAndArgs(scriptPath, scriptRel, extraArgs)
+            fullPath := ResolveAhkActionPath(scriptRel)
+            if FileExist(fullPath) {
+                RunAhkScript(fullPath, fullKey, extraArgs)
+            } else {
+                MsgBox, 48, خطأ, ملف السكربت غير موجود: %fullPath%
+            }
         }
     } else if (!isFlx && NoFlxHotkeys.HasKey(fullKey)) {
         action := NoFlxHotkeys[fullKey]
@@ -2186,13 +2229,18 @@ ExecuteHotkey:
     simpleWinKey := (advWinKey != "") ? "" : FindActiveWindowFullKey(CustomHotkeys, baseKey, currentWinCondition)
     if (advWinKey != "") {
         scriptPath := AdvancedScripts[advWinKey]
-        SplitScriptAndArgs(scriptPath, scriptRel, extraArgs)
-        fullPath := ResolveAhkActionPath(scriptRel)
-        if FileExist(fullPath) {
+        if (RegExMatch(Trim(scriptPath), "i)^@CursorStudio(?:\s|$)")) {
             LogActivity(baseHotkey " & " baseKey, "advanced", scriptPath, currentWinCondition)
-            RunAhkScript(fullPath, advWinKey, extraArgs)
+            TryRunCursorStudioSpec(scriptPath)
         } else {
-            MsgBox, 48, خطأ, ملف السكربت غير موجود: %fullPath%
+            SplitScriptAndArgs(scriptPath, scriptRel, extraArgs)
+            fullPath := ResolveAhkActionPath(scriptRel)
+            if FileExist(fullPath) {
+                LogActivity(baseHotkey " & " baseKey, "advanced", scriptPath, currentWinCondition)
+                RunAhkScript(fullPath, advWinKey, extraArgs)
+            } else {
+                MsgBox, 48, خطأ, ملف السكربت غير موجود: %fullPath%
+            }
         }
     }
     else if (simpleWinKey != "") {
@@ -2202,13 +2250,18 @@ ExecuteHotkey:
     }
     else if (AdvancedScripts.HasKey(fullKeyDefault)) {
         scriptPath := AdvancedScripts[fullKeyDefault]
-        SplitScriptAndArgs(scriptPath, scriptRel, extraArgs)
-        fullPath := ResolveAhkActionPath(scriptRel)
-        if FileExist(fullPath) {
+        if (RegExMatch(Trim(scriptPath), "i)^@CursorStudio(?:\s|$)")) {
             LogActivity(baseHotkey " & " baseKey, "advanced", scriptPath, currentWinCondition)
-            RunAhkScript(fullPath, fullKeyDefault, extraArgs)
+            TryRunCursorStudioSpec(scriptPath)
         } else {
-            MsgBox, 48, خطأ, ملف السكربت غير موجود: %fullPath%
+            SplitScriptAndArgs(scriptPath, scriptRel, extraArgs)
+            fullPath := ResolveAhkActionPath(scriptRel)
+            if FileExist(fullPath) {
+                LogActivity(baseHotkey " & " baseKey, "advanced", scriptPath, currentWinCondition)
+                RunAhkScript(fullPath, fullKeyDefault, extraArgs)
+            } else {
+                MsgBox, 48, خطأ, ملف السكربت غير موجود: %fullPath%
+            }
         }
     }
     else if (CustomHotkeys.HasKey(fullKeyDefault)) {
@@ -2575,9 +2628,14 @@ PressN:
 return
 
 CycleCursorTheme:
-    cursorScript := A_ScriptDir "\Scripts\CursorSwitcher.ahk"
-    if (FileExist(cursorScript) && gAhkExe != "") {
-        Run, "%gAhkExe%" "%cursorScript%" /cycle,, Hide UseErrorLevel
+    studioExe := ResolveCursorStudioExe()
+    if (studioExe != "") {
+        Run, "%studioExe%" --cycle,, Hide UseErrorLevel
+    } else {
+        cursorScript := A_ScriptDir "\Scripts\CursorSwitcher.ahk"
+        if (FileExist(cursorScript) && gAhkExe != "") {
+            Run, "%gAhkExe%" "%cursorScript%" /cycle,, Hide UseErrorLevel
+        }
     }
 return
 

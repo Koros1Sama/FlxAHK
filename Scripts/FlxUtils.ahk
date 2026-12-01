@@ -98,7 +98,25 @@ Flx_FindPython() {
     return Flx_FindPythonExe("python.exe")
 }
 
+Flx_SendDynamicCursorIPC(cmd) {
+    if (SubStr(cmd, 0) != "`n")
+        cmd .= "`n"
+    VarSetCapacity(replyBuf, 256, 0)
+    bytesRead := 0
+    ok := DllCall("CallNamedPipeA"
+        , "AStr", "\\.\pipe\DynamicCursorIPC"
+        , "AStr", cmd
+        , "UInt", StrLen(cmd)
+        , "Ptr", &replyBuf
+        , "UInt", 255
+        , "UInt*", bytesRead
+        , "UInt", 250)
+    return (ok != 0)
+}
+
 Flx_NotifyDynamicCursor(role) {
+    if (Flx_SendDynamicCursorIPC("FORCE " role "`n"))
+        return true
     forceFile := Flx_ScriptsDir() "\DynamicCursor\config\force_role.txt"
     tempFile := A_Temp "\DynamicCursor_force_role.txt"
     if (role >= 0) {
@@ -111,6 +129,7 @@ Flx_NotifyDynamicCursor(role) {
         if FileExist(tempFile)
             FileDelete, %tempFile%
     }
+    return true
 }
 
 Flx_SetAllSystemCursorsToCross() {
@@ -181,6 +200,11 @@ Flx_GrabSelection(waitSec := 0.35, fallbackToClipboard := false) {
 ;   mode = 0 -> restore user config default
 Flx_SetDynamicCursorCaptureMode(mode := 0, settleMs := 0) {
     capFile := A_ScriptDir "\DynamicCursor\config\capture_exclude.txt"
+    if (Flx_SendDynamicCursorIPC("CAPTURE_EXCLUDE " mode "`n")) {
+        if (mode = 0 && FileExist(capFile))
+            FileDelete, %capFile%
+        return true
+    }
     hOverlay := DllCall("FindWindow", "Str", "CursorOverlayClass", "Ptr", 0, "Ptr")
     if (!hOverlay) {
         hwndFile := A_ScriptDir "\DynamicCursor\config\overlay.hwnd"
